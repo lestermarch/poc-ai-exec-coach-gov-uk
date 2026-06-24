@@ -1,0 +1,29 @@
+[project]
+name = "exec-coach-backend"
+version = "0.1.0"
+description = "Executive Coaching Agent (POC) — thin BFF + single coaching agent over Microsoft Foundry"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+    "pydantic>=2.6",
+    # Foundry / Azure AI SDK is added when wiring the live agent + Voice Live.
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.4",
+    "black>=24.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.black]
+line-length = 100
