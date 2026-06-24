@@ -16,6 +16,11 @@ dev = [
     "ruff>=0.4",
     "black>=24.0",
 ]
+# Installed only in a live Foundry environment; not required for the offline suite.
+foundry = [
+    "agent-framework",
+    "azure-identity>=1.17",
+]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
