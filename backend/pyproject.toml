@@ -26,6 +26,10 @@ voice = [
     "azure-ai-voicelive[aiohttp]>=1.2",
     "azure-identity>=1.17",
 ]
+data = [
+    "azure-cosmos>=4.7",
+    "azure-identity>=1.17",
+]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
