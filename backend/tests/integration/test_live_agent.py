@@ -28,9 +28,9 @@ def test_live_turn_is_question_led_and_grounded():
     from eval.transcript_checks import evaluate_turn
 
     agent = _live_agent()
+    sid = agent.start_session(stance=Stance.STRATEGIST, mood=Mood.OVERLOADED)["session_id"]
     out = agent.turn(
-        user_id="smoke-user",
-        session_id="s1",
+        session_id=sid,
         stance=Stance.STRATEGIST,
         mood=Mood.OVERLOADED,
         message="I'm drowning in meetings and can't think.",
@@ -41,18 +41,19 @@ def test_live_turn_is_question_led_and_grounded():
     assert q["suggestion_count"] <= 1
 
 
-def test_live_memory_and_stance_change_same_thread():
+def test_live_memory_and_stance_change_same_session():
     from agent.stance import Mood, Stance
 
     agent = _live_agent()
+    sid = agent.start_session(stance=Stance.STRATEGIST, mood=Mood.OVERLOADED)["session_id"]
     t1 = agent.turn(
-        user_id="smoke-user-2", session_id="s1", stance=Stance.STRATEGIST,
+        session_id=sid, stance=Stance.STRATEGIST,
         mood=Mood.OVERLOADED, message="I keep missing my son's bedtime because of work.",
     )
     t2 = agent.turn(
-        user_id="smoke-user-2", session_id="s1", stance=Stance.LISTENER,
+        session_id=sid, stance=Stance.LISTENER,
         mood=Mood.OVERLOADED, message="What did I just tell you?",
     )
-    assert t1["thread_id"] == t2["thread_id"]
+    assert t1["session_id"] == t2["session_id"]
     # The model should recall the earlier context from the shared conversation.
     assert "bedtime" in t2["reply"].lower() or "son" in t2["reply"].lower()

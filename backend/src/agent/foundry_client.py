@@ -53,8 +53,6 @@ class FoundryLLMClient:
                 "FOUNDRY_PROJECT_ENDPOINT is not set. Use EchoLLMClient for offline demos."
             )
         self._openai = None  # lazily built OpenAI client
-        # Per-user stable thread_id -> Foundry conversation_id (memory). Server-side only.
-        self._conversations: dict[str, str] = {}
 
     def _build_credential(self):
         """Managed identity in production (AZURE_CLIENT_ID); DefaultAzureCredential locally.
@@ -77,23 +75,18 @@ class FoundryLLMClient:
             self._openai = project.get_openai_client()
         return self._openai
 
-    def _conversation_for(self, thread_id: str) -> str:
-        """Return (creating once) the Foundry conversation id for a user's stable thread."""
-        cid = self._conversations.get(thread_id)
-        if cid is None:
-            cid = self._ensure_openai().conversations.create().id
-            self._conversations[thread_id] = cid
-        return cid
+    def create_conversation(self) -> str:
+        """Create a new server-side Foundry conversation and return its id (memory handle)."""
+        return self._ensure_openai().conversations.create().id
 
-    def complete(self, system_prompt: str, messages: list[dict], *, thread_id: str) -> str:
+    def complete(self, system_prompt: str, messages: list[dict], *, conversation_id: str | None) -> str:
         """Run one coaching turn and return the assistant text.
 
         ``system_prompt`` is the fully composed per-turn instruction (base + stance + mood +
-        signal). ``thread_id`` is the caller's stable per-user handle; it maps to a server-side
-        conversation so Foundry persists per-user memory across turns and modalities (FR-007).
+        signal + memory). ``conversation_id`` is the per-session memory handle owned by the store,
+        so Foundry persists per-session memory.
         """
         oai = self._ensure_openai()
-        conversation_id = self._conversation_for(thread_id)
         user_text = messages[-1]["content"] if messages else ""
         response = oai.responses.create(
             model=self.model,
@@ -102,7 +95,3 @@ class FoundryLLMClient:
             conversation=conversation_id,
         )
         return response.output_text
-
-    def reset_conversation(self, thread_id: str) -> None:
-        """Drop the cached conversation for a user's thread (used by memory reset)."""
-        self._conversations.pop(thread_id, None)

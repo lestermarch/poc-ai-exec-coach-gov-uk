@@ -29,43 +29,70 @@ def test_health(client):
 
 
 def test_full_loop_commitment_then_followup(client):
-    user = "demo-user-1"
-
     # First session: no prior commitment to follow up.
-    start1 = client.post("/api/session/start", json={"user_id": user}).json()
+    start1 = client.post("/api/session/start", json={"stance": "strategist", "mood": "overloaded"}).json()
     assert start1["followup"] is None
-    thread1 = start1["thread_id"]
+    sid1 = start1["session_id"]
 
-    # A coach turn returns the one agent, the thread, and quality flags.
+    # A coach turn returns the session and quality flags (no internal thread id leaks).
     turn = client.post(
         "/api/coach/turn",
         json={
-            "user_id": user,
-            "session_id": start1["session_id"],
+            "session_id": sid1,
             "stance": "strategist",
             "mood": "overloaded",
             "message": "I'm drowning in meetings.",
         },
     ).json()
-    assert turn["thread_id"] == thread1
+    assert turn["session_id"] == sid1
+    assert "thread_id" not in turn
     assert turn["quality"]["has_question"] is True
 
-    # End session -> exactly one commitment, persisted.
+    # End session -> exactly one commitment, persisted as an action.
     end = client.post(
-        "/api/session/end", json={"user_id": user, "session_id": start1["session_id"]}
+        "/api/session/end",
+        json={"session_id": sid1, "stance": "strategist", "mood": "overloaded"},
     ).json()
     assert end["state"] == "closed"
     assert end["commitment"]["text"]
 
-    # Second session: same thread, and the prior commitment is surfaced for follow-up.
-    start2 = client.post("/api/session/start", json={"user_id": user}).json()
-    assert start2["thread_id"] == thread1
+    # The action appears in the actions list and the session has a summary.
+    actions = client.get("/api/actions").json()["actions"]
+    assert any(a["text"] == end["commitment"]["text"] for a in actions)
+    sessions = client.get("/api/sessions").json()["sessions"]
+    assert any(s["session_id"] == sid1 and s["summary"] for s in sessions)
+
+    # Second session: the prior open commitment is surfaced for follow-up.
+    start2 = client.post("/api/session/start", json={"stance": "mentor", "mood": "balanced"}).json()
     assert start2["followup"]["text"] == end["commitment"]["text"]
 
     # Reset wipes the user's memory.
-    client.post("/api/session/reset", json={"user_id": user})
-    start3 = client.post("/api/session/start", json={"user_id": user}).json()
+    client.post("/api/session/reset", json={})
+    start3 = client.post("/api/session/start", json={"stance": "mentor", "mood": "balanced"}).json()
     assert start3["followup"] is None
+
+
+def test_unknown_session_is_404(client):
+    r = client.post(
+        "/api/coach/turn",
+        json={"session_id": "nope", "stance": "mentor", "mood": "balanced", "message": "hi"},
+    )
+    assert r.status_code == 404
+
+
+def test_session_detail_and_action_done(client):
+    sid = client.post("/api/session/start", json={"stance": "mentor", "mood": "balanced"}).json()["session_id"]
+    client.post("/api/coach/turn", json={"session_id": sid, "stance": "mentor", "mood": "balanced", "message": "hello"})
+    detail = client.get(f"/api/sessions/{sid}").json()
+    assert [m["role"] for m in detail["messages"]] == ["user", "coach"]
+
+    end = client.post("/api/session/end", json={"session_id": sid, "stance": "mentor", "mood": "balanced"}).json()
+    action_id = end["commitment"]["commitment_id"]
+    done = client.post(f"/api/actions/{action_id}/done").json()
+    assert done["status"] == "done"
+    # No longer surfaced as an open follow-up.
+    start = client.post("/api/session/start", json={"stance": "mentor", "mood": "balanced"}).json()
+    assert start["followup"] is None
 
 
 def test_voice_roleplay_plan(client):

@@ -1,41 +1,86 @@
 """The single coaching agent (Constitution Principle V).
 
-There is exactly ONE agent identity for the whole product. Stance, mood, modality (text or
-voice), and capability are all *inputs* to this one agent — never separate agents or threads.
-Text and voice share the same ``AGENT_ID`` and the same per-user thread.
+There is exactly ONE agent identity. Stance, mood, modality, and capability are inputs to this one
+agent. Durable state lives in a ``CoachStore`` (feature 006): each session is its own record + its
+own Foundry conversation; a curated memory layer (open actions + recent summaries) is injected each
+turn so the coach follows up commitments. Identity comes from the ``current_user`` seam — the agent
+never trusts a client-supplied user id.
 """
 
 from __future__ import annotations
 
 from signals.provider import WorkIQProvider
 
+from store.base import CoachStore
+from store.factory import get_store
+
+from .current_user import current_user
 from .llm_client import EchoLLMClient, LLMClient
-from .memory import MemoryStore
 from .stance import Mood, Stance, compose_system_prompt, suggest_stance_shift
 
-# One stable identity for the product's single agent.
 AGENT_ID = "exec-coach-agent"
 
 
+class SessionNotFound(Exception):
+    """Raised when a session id is not found for the current user."""
+
+
 class CoachAgent:
-    """One coaching agent over a provider, a memory store, and an LLM client."""
+    """One coaching agent over a provider, a durable store, and an LLM client."""
 
     agent_id = AGENT_ID
 
     def __init__(
         self,
         provider: WorkIQProvider,
-        memory: MemoryStore | None = None,
+        store: CoachStore | None = None,
         llm_client: LLMClient | None = None,
     ) -> None:
         self.provider = provider
-        self.memory = memory or MemoryStore()
+        self.store = store or get_store()
         self.llm_client = llm_client or EchoLLMClient()
+
+    # --- memory layer -------------------------------------------------------------------
+
+    def _memory_context(self, user_id: str) -> str:
+        """Curated, bounded memory: open commitments (latest first) + recent summaries."""
+        open_actions = self.store.list_open_actions(user_id)
+        summaries = self.store.list_recent_summaries(user_id)
+        if not open_actions and not summaries:
+            return ""
+        lines = [
+            "MEMORY FROM PREVIOUS SESSIONS — use this to follow up and track progress. Open the "
+            "session by following up the most relevant open commitment first; do not enumerate "
+            "everything."
+        ]
+        if open_actions:
+            lines.append("Open commitments (most recent first):")
+            lines += [f"- {a.text}" for a in open_actions]
+        if summaries:
+            lines.append("Recent session summaries:")
+            lines += [f"- {s}" for s in summaries]
+        return "\n".join(lines)
+
+    # --- session lifecycle --------------------------------------------------------------
+
+    def start_session(self, *, stance: Stance, mood: Mood) -> dict:
+        """Open a new session (its own conversation) and surface the latest open commitment."""
+        user = current_user()
+        conversation_id = self.llm_client.create_conversation()
+        session = self.store.create_session(
+            user.user_id, stance=stance.value, mood=mood.value, conversation_id=conversation_id
+        )
+        open_actions = self.store.list_open_actions(user.user_id, limit=1)
+        followup = (
+            {"commitment_id": open_actions[0].action_id, "text": open_actions[0].text}
+            if open_actions
+            else None
+        )
+        return {"session_id": session.session_id, "followup": followup}
 
     def turn(
         self,
         *,
-        user_id: str,
         session_id: str,
         stance: Stance,
         mood: Mood,
@@ -43,85 +88,159 @@ class CoachAgent:
         opened_hook: str | None = None,
         voice: bool = False,
     ) -> dict:
-        """Run one coach turn and return the reply plus per-turn quality flags.
+        """Run one coach turn, grounded in Work-IQ + the memory layer, and persist both messages."""
+        from eval.transcript_checks import evaluate_turn
 
-        The same ``agent_id`` and per-user ``thread_id`` are used for text and voice.
-        """
-        from eval.transcript_checks import evaluate_turn  # local import avoids cycles
+        user = current_user()
+        session = self.store.get_session(user.user_id, session_id)
+        if session is None:
+            raise SessionNotFound(session_id)
 
-        thread_id = self.memory.thread_id(user_id)
-        self.memory.record_stance(user_id, stance.value)
-        profile = self.provider.get_week_profile(user_id)
+        self.store.record_message(user.user_id, session_id, role="user", text=message)
+        profile = self.provider.get_week_profile(user.user_id)
 
         system_prompt = compose_system_prompt(
             stance, mood, voice=voice, week_profile=profile, opened_hook=opened_hook
         )
+        memory = self._memory_context(user.user_id)
+        if memory:
+            system_prompt = f"{system_prompt}\n\n{memory}"
+
         reply = self.llm_client.complete(
-            system_prompt, [{"role": "user", "content": message}], thread_id=thread_id
+            system_prompt,
+            [{"role": "user", "content": message}],
+            conversation_id=session.foundry_conversation_id,
         )
+        self.store.record_message(user.user_id, session_id, role="coach", text=reply)
 
         return {
-            "agent_id": self.agent_id,
             "session_id": session_id,
-            "thread_id": thread_id,
             "stance": stance.value,
             "reply": reply,
             "suggested_stance_shift": _shift_value(suggest_stance_shift(stance, message)),
             "quality": evaluate_turn(reply),
         }
 
-    def start_session(self, *, user_id: str) -> dict:
-        """Open a session: reuse the user's one thread and surface any follow-up (FR-015)."""
-        thread_id = self.memory.thread_id(user_id)
+    def wrap_up(self, *, session_id: str, stance: Stance, mood: Mood) -> dict:
+        """Close a session: capture exactly one commitment, then best-effort summary/title."""
+        user = current_user()
+        session = self.store.get_session(user.user_id, session_id)
+        if session is None:
+            raise SessionNotFound(session_id)
+        profile = self.provider.get_week_profile(user.user_id)
+
+        commitment_prompt = (
+            compose_system_prompt(stance, mood, week_profile=profile)
+            + "\n\nWRAP-UP: Produce ONE small, specific, self-owned COMMITMENT for the person to "
+            "act on before the next session. State it as a single sentence."
+        )
+        commitment_text = self.llm_client.complete(
+            commitment_prompt,
+            [{"role": "user", "content": "Let's close the session."}],
+            conversation_id=session.foundry_conversation_id,
+        )
+        # Primary: capture the commitment (idempotent).
+        _, action = self.store.close_session_once(
+            user.user_id, session_id, commitment_text=commitment_text
+        )
+
+        # Best-effort: summary + title (never blocks the commitment loop).
+        self._summarise_best_effort(user.user_id, session_id, stance, mood, profile)
+
+        return {"commitment_id": action.action_id, "text": action.text}
+
+    def _summarise_best_effort(self, user_id, session_id, stance, mood, profile) -> None:
+        try:
+            prompt = (
+                compose_system_prompt(stance, mood, week_profile=profile)
+                + "\n\nSUMMARISE: In 2-3 sentences, summarise this coaching session and what the "
+                "person is focusing on. Reflect themes; do NOT restate raw metrics."
+            )
+            summary = self.llm_client.complete(
+                prompt,
+                [{"role": "user", "content": "Summarise the session."}],
+                conversation_id=None,
+            )
+            title = _title_from(summary)
+            self.store.update_summary(
+                user_id, session_id, summary=summary, title=title, status="ok"
+            )
+        except Exception:
+            self.store.update_summary(
+                user_id, session_id, summary=None, title=None, status="failed"
+            )
+
+    def reset(self) -> None:
+        """Wipe the current user's durable memory (per-user only)."""
+        user = current_user()
+        self.store.reset_user(user.user_id)
+
+    # --- read models for the API --------------------------------------------------------
+
+    def list_sessions(self) -> list[dict]:
+        user = current_user()
+        return [
+            {
+                "session_id": s.session_id,
+                "title": s.title,
+                "summary": s.summary,
+                "created_at": s.created_at,
+                "ended_at": s.ended_at,
+                "stance": s.stance,
+                "mood": s.mood,
+                "message_count": s.message_count,
+            }
+            for s in self.store.list_sessions(user.user_id)
+        ]
+
+    def get_session_detail(self, session_id: str) -> dict | None:
+        user = current_user()
+        session = self.store.get_session(user.user_id, session_id)
+        if session is None:
+            return None
+        messages = self.store.get_messages(user.user_id, session_id)
         return {
-            "thread_id": thread_id,
-            "followup": _commitment_or_none(self.memory.get_commitment(user_id)),
+            "session_id": session.session_id,
+            "title": session.title,
+            "summary": session.summary,
+            "created_at": session.created_at,
+            "ended_at": session.ended_at,
+            "messages": [{"role": m.role, "text": m.text} for m in messages],
         }
 
-    def wrap_up(self, *, user_id: str, stance: Stance, mood: Mood) -> dict:
-        """Close a session with exactly one persisted commitment (FR-014)."""
-        thread_id = self.memory.thread_id(user_id)
-        profile = self.provider.get_week_profile(user_id)
-        system_prompt = (
-            compose_system_prompt(stance, mood, week_profile=profile)
-            + "\n\nWRAP-UP: Produce ONE small, specific, self-owned COMMITMENT for the person "
-            "to act on before the next session. State it as a single sentence."
-        )
-        text = self.llm_client.complete(
-            system_prompt,
-            [{"role": "user", "content": "Let's close the session."}],
-            thread_id=thread_id,
-        )
-        commitment = self.memory.set_commitment(user_id, text)
-        return {"commitment_id": commitment.commitment_id, "text": commitment.text}
+    def list_actions(self) -> list[dict]:
+        user = current_user()
+        return [
+            {"action_id": a.action_id, "text": a.text, "status": a.status, "created_at": a.created_at}
+            for a in self.store.list_open_actions(user.user_id, limit=50)
+        ]
 
-    def reset(self, *, user_id: str) -> None:
-        """Wipe the user's coaching memory (FR-016a), incl. any live Foundry conversation."""
-        thread_id = self.memory.thread_id(user_id)
-        reset_conversation = getattr(self.llm_client, "reset_conversation", None)
-        if reset_conversation is not None:
-            reset_conversation(thread_id)
-        self.memory.reset(user_id)
+    def mark_action_done(self, action_id: str) -> dict | None:
+        user = current_user()
+        action = self.store.mark_action_done(user.user_id, action_id)
+        if action is None:
+            return None
+        return {"action_id": action.action_id, "text": action.text, "status": action.status}
 
 
 def _shift_value(shift: Stance | None) -> str | None:
     return shift.value if shift else None
 
 
-def _commitment_or_none(commitment) -> dict | None:
-    if commitment is None:
-        return None
-    return {"commitment_id": commitment.commitment_id, "text": commitment.text}
+def _title_from(summary: str) -> str:
+    words = (summary or "").strip().split()
+    if not words:
+        return "Coaching session"
+    return " ".join(words[:6]).rstrip(".,:;") or "Coaching session"
 
 
-# Product-wide singleton accessor. There is one agent; callers MUST go through here rather
-# than constructing their own, so the one-agent guarantee holds across the app.
+# Product-wide singleton accessor.
 _AGENT: CoachAgent | None = None
 
 
 def get_coach_agent(
     provider: WorkIQProvider | None = None,
-    memory: MemoryStore | None = None,
+    store: CoachStore | None = None,
     llm_client: LLMClient | None = None,
 ) -> CoachAgent:
     global _AGENT
@@ -130,7 +249,7 @@ def get_coach_agent(
             from signals.mock_provider import MockWorkIQProvider
 
             provider = MockWorkIQProvider()
-        _AGENT = CoachAgent(provider, memory=memory, llm_client=llm_client)
+        _AGENT = CoachAgent(provider, store=store, llm_client=llm_client)
     return _AGENT
 
 
