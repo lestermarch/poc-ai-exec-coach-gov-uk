@@ -51,11 +51,15 @@ targeting the **GitHub Copilot** agent.
   WCAG 2.2 AA): stance picker, week check-in, coach chat with example prompts, Voice Live call
   interface, and an exec dashboard that surfaces Work-IQ signals as **conversation hooks** (not
   readouts). Full journey verified end-to-end against the backend.
+- **Azure hosting (005)** — both services run on **Azure Container Apps** (Sweden Central): a public
+  GDS frontend and an internal FastAPI backend with the managed identity attached for keyless
+  Foundry access. Built with `az acr build`; **verified live end-to-end** (public URL → backend →
+  Foundry gpt-4o).
 - **Core behaviour (001)** — Work-IQ provider boundary, stance/mood/voice prompt composition,
   per-user memory, and the transcript quality-eval harness, with an offline `EchoLLMClient` fallback.
 
-**54 offline tests pass; live agent + Voice Live verified; the web journey runs end-to-end.** See
-`specs/00{1,2,3,4}-*/`.
+**54 offline tests pass; live agent + Voice Live verified; the web app is deployed and reachable on
+a public URL, serving live coaching.** See `specs/00{1,2,3,4,5}-*/`.
 
 ## Constraints
 
