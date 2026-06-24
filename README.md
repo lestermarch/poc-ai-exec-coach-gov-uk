@@ -35,6 +35,7 @@ targeting the **GitHub Copilot** agent.
 | Design doc | `docs/design-doc.md` |
 | Feature spec | `specs/` |
 | Implementation plan | `specs/` |
+| Infrastructure (Bicep) | `infra/` |
 
 ## Status
 
