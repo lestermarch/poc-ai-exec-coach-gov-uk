@@ -8,6 +8,21 @@
 quality to be evaluable from transcripts and the provider boundary to be contract-tested, so
 test tasks are first-class here.
 
+> ## Progress (implementation session)
+>
+> **Done & verified (38 passing tests):** T001–T002, T004–T018 (Setup + the Foundry-independent
+> Foundational core: provider boundary + mock + contract tests; stance/mood/voice prompt
+> composition + tests; per-user memory + tests; single-agent abstraction + architecture tests;
+> transcript-eval harness + tests), T019 BFF skeleton, plus the session endpoints T035–T037 and
+> the demo-transcript eval T047. The offline BFF proves the US3 commitment→follow-up loop.
+>
+> **Partial:** T012 (single `CoachAgent` done; live Foundry wiring is an isolated seam in
+> `agent/foundry_client.py`). US1/US2 logic exists via the coach-turn path; dedicated US1/US2
+> integration tests (T021–T022, T027–T028) and UI tasks remain.
+>
+> **Pending (need a live Foundry env or frontend build):** T003 + all `frontend/` UI tasks,
+> T044–T046 Voice Live, and the remaining per-story integration/contract tests.
+
 **Organization**: Tasks are grouped by user story. Phase 2 (Foundational) is the one-agent /
 provider / memory / eval core that every story depends on.
 

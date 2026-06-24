@@ -38,9 +38,13 @@ targeting the **GitHub Copilot** agent.
 
 ## Status
 
-🚧 Bootstrapping. Spec, constitution, design doc, and implementation plan are in
-place; task breakdown and application code are intentionally **not** generated
-yet (pending review).
+🚧 Bootstrapping. Constitution, design doc, spec, implementation plan, Phase 0/1 design docs,
+and the task breakdown are in place. The **Foundry-independent backend core is implemented and
+tested** (`backend/`, 38 passing tests): the Work-IQ provider boundary + mock, the single
+coaching agent with stance/mood/voice prompt composition, per-user memory, the transcript
+quality-eval harness, and an offline BFF (session/turn/end/reset) that demonstrates the
+commitment→follow-up loop. Live Foundry wiring, Voice Live, and the web frontend are the
+remaining work (see `specs/001-exec-coach-poc/tasks.md`).
 
 ## Constraints
 
