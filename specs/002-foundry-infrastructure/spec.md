@@ -25,20 +25,20 @@ and unblocks `001`'s `FoundryLLMClient` and Voice Live tasks.
 
 ### User Story 1 - Provision Foundry from code, repeatably (Priority: P1)
 
-A platform engineer deploys the whole Foundry stack (account, project, model deployment, Agent
-Service capability hosts) from Bicep into a Sweden Central resource group, with no manual portal
-steps and no secrets.
+A platform engineer deploys the whole Foundry stack (account, project, chat model deployment, and
+— when Voice Live is enabled — a realtime model deployment) from Bicep into a Sweden Central
+resource group, with no manual portal steps and no secrets.
 
 **Why this priority**: Nothing else (agent wiring, Voice Live) can work without the platform.
 This is the MVP of the feature.
 
 **Independent Test**: Run `az bicep build` then `az deployment group what-if`/`validate`
-against the templates; confirm they compile and resolve the AVM module and resource graph.
+against the templates; confirm they compile and resolve the resource graph.
 
 **Acceptance Scenarios**:
 
 1. **Given** the Bicep templates, **When** `az bicep build` runs, **Then** it compiles with no
-   errors and resolves the AVM pattern module.
+   errors.
 2. **Given** a target resource group in Sweden Central, **When** `az deployment group validate`
    runs with the example parameters, **Then** validation succeeds.
 3. **Given** a successful deployment, **When** outputs are inspected, **Then** the Foundry
@@ -133,11 +133,16 @@ rejects it; toggle the private-networking parameter and confirm the template sti
 
 - **FR-001**: The system MUST provision, via Bicep, a Foundry account
   (`Microsoft.CognitiveServices/accounts`, kind `AIServices`), a Foundry project, and at least
-  one model deployment.
-- **FR-002**: The system MUST enable Foundry Agent Service by provisioning the account- and
-  project-level capability hosts (kind `Agents`).
-- **FR-003**: The Bicep MUST use the pinned AVM pattern module
-  `avm/ptn/ai-ml/ai-foundry` at an explicit version (no floating/latest).
+  one chat model deployment (gpt-4o).
+- **FR-001a**: When Voice Live is enabled, the system MUST also provision a realtime model
+  deployment (e.g. `gpt-realtime`, SKU `GlobalStandard`) for the Voice Live interface.
+- **FR-002**: The Bicep MUST provision the account as fully keyless (`disableLocalAuth: true`).
+  BYO Agent Service capability hosts (Cosmos/AI Search/Storage) are deferred for the PoC because
+  their key-listing path is incompatible with the subscription's enforced keyless policy (see
+  research.md D2); per-user threads/memory are handled at the agent layer (feature `003`).
+- **FR-003**: The Bicep MUST be hand-authored, keyless-compatible, and pin explicit resource API
+  versions (no floating/latest). *(Revised from the original AVM pattern-module approach, which
+  failed under the enforced keyless policy.)*
 - **FR-004**: The templates MUST compile (`az bicep build`) and pass `az deployment group
   validate` with the provided example parameters.
 - **FR-005**: The deployment MUST emit outputs for the Foundry project endpoint and the app's
@@ -184,12 +189,12 @@ rejects it; toggle the private-networking parameter and confirm the template sti
 
 - **Foundry Account**: the `AIServices` Cognitive Services account; governance boundary.
 - **Foundry Project**: development/isolation boundary under the account.
-- **Model Deployment**: e.g. gpt-4o, used by the coaching agent.
-- **Capability Host (Agents)**: account- and project-level; enables Agent Service + thread
-  storage.
-- **App Managed Identity**: the principal the coaching app uses; holder of `Foundry User`.
-- **Role Assignment**: `Foundry User` (+ `Cognitive Services User` for Voice Live).
-- **Deployment Outputs**: project endpoint, identity principal id (no secrets).
+- **Model Deployment**: gpt-4o (chat) and, when Voice Live is enabled, gpt-realtime (realtime).
+- **App Managed Identity**: the principal the coaching app uses; holder of the Foundry data-plane
+  role.
+- **Role Assignment**: Foundry data-plane role (`Azure AI Developer` / `Foundry User`, same GUID)
+  + `Cognitive Services User` for Voice Live.
+- **Deployment Outputs**: project endpoint, identity principal id, realtime model name (no secrets).
 
 ## Success Criteria *(mandatory)*
 
@@ -207,6 +212,8 @@ rejects it; toggle the private-networking parameter and confirm the template sti
   allow-list fails validation with a clear message; Sweden Central (and UK South) succeed.
 - **SC-007**: The same `agent_id` and per-user `thread_id` are used across a user's turns when
   running against Foundry.
+- **SC-008**: When Voice Live is enabled, a realtime model deployment (e.g. `gpt-realtime`)
+  provisions successfully alongside the chat model in the target region.
 
 ## Assumptions
 
@@ -217,9 +224,10 @@ rejects it; toggle the private-networking parameter and confirm the template sti
   itself is performed by the operator, not by this repo).
 - The POC may deploy with public networking; private endpoints are validated by compilation, not
   necessarily deployed for the demo.
-- `disableLocalAuth: false` is an accepted, documented exception while the Agent Service
-  capability host requires it; compensating controls apply.
-- Microsoft Agent Framework (`agent-framework`) and the Foundry Prompt-Agent + per-user-thread
-  pattern are the runtime approach (research.md D1).
-- Live deployment and a Foundry-connected integration test are run by the operator in their
-  tenant; this repo verifies compile/validate and the offline fallback.
+- The account is deployed **fully keyless** (`disableLocalAuth: true`), matching the subscription's
+  enforced policy; BYO Agent Service capability hosts are deferred (the agent layer in feature
+  `003` owns per-user threads/memory).
+- Microsoft Agent Framework (`agent-framework`) and the Foundry per-user-thread pattern are the
+  runtime approach (research.md D1); the agent definition itself is feature `003`.
+- Live deployment was performed and verified in subscription `ME-MngEnvMCAP580954-lestermarch-1`
+  (Sweden Central): account + project + gpt-4o + gpt-realtime all `Succeeded`, keyless.
