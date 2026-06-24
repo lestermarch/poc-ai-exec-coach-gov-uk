@@ -47,11 +47,15 @@ targeting the **GitHub Copilot** agent.
   stance/mood modulation, deterministic Work-IQ grounding (mock provider) + a function tool,
   per-user conversation memory, and the registered hosted agent `exec-coach`. Live text chat and a
   **Voice Live** spoken role-play interface both verified against the cloud.
+- **Web frontend (004)** — a **GOV.UK Design System** app (Express + Nunjucks + `govuk-frontend`,
+  WCAG 2.2 AA): stance picker, week check-in, coach chat with example prompts, Voice Live call
+  interface, and an exec dashboard that surfaces Work-IQ signals as **conversation hooks** (not
+  readouts). Full journey verified end-to-end against the backend.
 - **Core behaviour (001)** — Work-IQ provider boundary, stance/mood/voice prompt composition,
   per-user memory, and the transcript quality-eval harness, with an offline `EchoLLMClient` fallback.
 
-**54 offline tests pass; live smoke tests pass** against Foundry. Remaining: the web frontend and
-full browser audio for Voice Live. See `specs/00{1,2,3}-*/`.
+**54 offline tests pass; live agent + Voice Live verified; the web journey runs end-to-end.** See
+`specs/00{1,2,3,4}-*/`.
 
 ## Constraints
 

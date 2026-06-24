@@ -1,0 +1,33 @@
+{% extends "layouts/base.njk" %}
+{% set title = "How does your week feel?" %}
+
+{% from "govuk/components/radios/macro.njk" import govukRadios %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+
+{% block content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+
+    <form method="post" action="/check-in" novalidate>
+      {{ govukRadios({
+        name: "mood",
+        fieldset: {
+          legend: {
+            text: "How does your week feel so far?",
+            classes: "govuk-fieldset__legend--l",
+            isPageHeading: true
+          }
+        },
+        items: [
+          { value: "overloaded", text: "Overloaded", hint: { text: "Too much on, not enough time." } },
+          { value: "balanced", text: "Balanced", hint: { text: "Managing well." }, checked: true },
+          { value: "isolated", text: "Isolated", hint: { text: "Disconnected from my team or peers." } }
+        ]
+      }) }}
+
+      {{ govukButton({ text: "Continue" }) }}
+    </form>
+
+  </div>
+</div>
+{% endblock %}

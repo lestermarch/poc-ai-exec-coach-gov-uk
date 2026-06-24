@@ -1,0 +1,48 @@
+{% extends "govuk/template.njk" %}
+
+{% from "govuk/components/service-navigation/macro.njk" import govukServiceNavigation %}
+{% from "govuk/components/phase-banner/macro.njk" import govukPhaseBanner %}
+
+{% block pageTitle %}{{ title }} – {{ serviceName }}{% endblock %}
+
+{% block head %}
+  <link rel="stylesheet" href="/public/css/application.css">
+{% endblock %}
+
+{# Internal departmental tool: omit the Crown/GOV.UK header; use Service Navigation only. #}
+{% block header %}
+  {{ govukServiceNavigation({
+    serviceName: serviceName,
+    serviceUrl: "/",
+    navigation: [
+      { href: "/coach", text: "Coach", active: currentPage == "coach" },
+      { href: "/dashboard", text: "My week", active: currentPage == "dashboard" },
+      { href: "/check-in", text: "Check in", active: currentPage == "check-in" }
+    ]
+  }) }}
+{% endblock %}
+
+{% block beforeContent %}
+  {{ govukPhaseBanner({
+    tag: { text: "Alpha" },
+    html: 'This is a proof of concept. No real workplace data is used.'
+  }) }}
+{% endblock %}
+
+{# Pages fill `block content`; the GOV.UK template wraps it in <main id="main-content" role="main">. #}
+
+{% block footer %}
+  {% from "govuk/components/footer/macro.njk" import govukFooter %}
+  {{ govukFooter({
+    meta: {
+      items: [
+        { href: "/privacy", text: "Privacy notice" },
+        { href: "/accessibility", text: "Accessibility statement" }
+      ]
+    }
+  }) }}
+{% endblock %}
+
+{% block bodyEnd %}
+  <script type="module" src="/public/js/application.js"></script>
+{% endblock %}

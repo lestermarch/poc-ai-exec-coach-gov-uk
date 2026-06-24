@@ -1,0 +1,40 @@
+@use "govuk-frontend/dist/govuk" as *;
+
+.app-chat__messages {
+  list-style: none;
+  padding: govuk-spacing(3);
+  margin: 0 0 govuk-spacing(4);
+  min-height: 12rem;
+  max-height: 60vh;
+  overflow-y: auto;
+  border: 1px solid $govuk-border-colour;
+}
+
+.app-chat__message {
+  margin-bottom: govuk-spacing(3);
+
+  p {
+    margin: 0;
+  }
+}
+
+// Coach vs user differentiated by border + alignment + a visually-hidden label — never colour alone.
+.app-chat__message--coach {
+  background-color: govuk-colour("light-grey");
+  border-left: govuk-spacing(1) solid govuk-colour("blue");
+  padding: govuk-spacing(2) govuk-spacing(3);
+}
+
+.app-chat__message--user {
+  background-color: govuk-colour("white");
+  border-left: govuk-spacing(1) solid govuk-colour("dark-grey");
+  padding: govuk-spacing(2) govuk-spacing(3);
+}
+
+.app-chat__prompts {
+  margin-bottom: govuk-spacing(4);
+
+  .govuk-list li {
+    margin-bottom: govuk-spacing(1);
+  }
+}

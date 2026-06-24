@@ -1,0 +1,26 @@
+@use "govuk-frontend/dist/govuk" as *;
+
+.app-hooks__list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.app-hooks__item {
+  border-left: govuk-spacing(1) solid govuk-colour("blue");
+  padding: govuk-spacing(2) govuk-spacing(3);
+  margin-bottom: govuk-spacing(4);
+  background-color: govuk-colour("light-grey");
+}
+
+// The QUESTION is the dominant element.
+.app-hooks__link {
+  @include govuk-font($size: 24, $weight: bold);
+  display: inline-block;
+  margin-bottom: govuk-spacing(1);
+}
+
+// The number/signal is de-emphasised (hint styling is already secondary colour).
+.app-hooks__hint {
+  margin-bottom: 0;
+}

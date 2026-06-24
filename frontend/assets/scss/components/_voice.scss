@@ -1,0 +1,13 @@
+@use "govuk-frontend/dist/govuk" as *;
+
+.app-transcript__list {
+  list-style: none;
+  padding: govuk-spacing(3);
+  margin: govuk-spacing(4) 0 0;
+  min-height: 8rem;
+  border: 1px solid $govuk-border-colour;
+}
+
+.app-transcript__list li {
+  margin-bottom: govuk-spacing(2);
+}

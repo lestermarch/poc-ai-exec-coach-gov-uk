@@ -1,0 +1,46 @@
+{% extends "layouts/base.njk" %}
+{% set title = "Conversation practice" %}
+
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/input/macro.njk" import govukInput %}
+
+{% block content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+
+    <h1 class="govuk-heading-l">Conversation practice</h1>
+    <p class="govuk-body">
+      Practise a real conversation out loud. The coach plays the other person, then steps back to
+      help you reflect. You can stop at any time.
+    </p>
+
+    <div class="govuk-form-group">
+      {{ govukInput({
+        label: { text: "Who are you practising with?", classes: "govuk-label--s" },
+        id: "counterpart",
+        name: "counterpart",
+        hint: { text: "For example: a sceptical senior stakeholder." },
+        value: "a sceptical senior stakeholder"
+      }) }}
+    </div>
+
+    <div id="voice-status" class="govuk-inset-text" role="status" aria-live="polite" aria-atomic="true">
+      Ready to start.
+    </div>
+
+    {{ govukButton({ text: "Start voice session", attributes: { type: "button", id: "btn-start-call" } }) }}
+    {{ govukButton({ text: "End voice session", classes: "govuk-button--warning", attributes: { type: "button", id: "btn-end-call", hidden: "hidden", "aria-hidden": "true" } }) }}
+
+    <section aria-label="Live transcript">
+      <h2 class="govuk-heading-s" id="transcript-heading">Transcript</h2>
+      <ol id="voice-transcript" role="log" aria-labelledby="transcript-heading" class="govuk-list app-transcript__list"></ol>
+    </section>
+
+    <noscript>
+      <p class="govuk-body">Voice practice needs JavaScript. You can still coach by
+        <a class="govuk-link" href="/coach">text chat</a>.</p>
+    </noscript>
+
+  </div>
+</div>
+{% endblock %}

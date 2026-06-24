@@ -1,0 +1,35 @@
+{% extends "layouts/base.njk" %}
+{% set title = "How should I show up today?" %}
+
+{% from "govuk/components/radios/macro.njk" import govukRadios %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+
+{% block content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+
+    <form method="post" action="/" novalidate>
+      {{ govukRadios({
+        name: "stance",
+        fieldset: {
+          legend: {
+            text: "How should I show up today?",
+            classes: "govuk-fieldset__legend--xl",
+            isPageHeading: true
+          }
+        },
+        hint: { text: "Choose the kind of support you need most right now." },
+        items: [
+          { value: "challenge", text: "Challenge me", hint: { text: "Push my thinking and hold me to account." } },
+          { value: "listen", text: "Just listen", hint: { text: "I need to talk it through without judgement." } },
+          { value: "think", text: "Help me think", hint: { text: "I have a problem to work through." }, checked: true },
+          { value: "steady", text: "Steady me", hint: { text: "I'm under pressure and need grounding." } }
+        ]
+      }) }}
+
+      {{ govukButton({ text: "Start session" }) }}
+    </form>
+
+  </div>
+</div>
+{% endblock %}

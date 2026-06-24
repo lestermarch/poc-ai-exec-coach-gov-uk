@@ -1,0 +1,88 @@
+{% extends "layouts/base.njk" %}
+{% set title = "Coach" %}
+
+{% from "govuk/components/textarea/macro.njk" import govukTextarea %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/notification-banner/macro.njk" import govukNotificationBanner %}
+{% from "govuk/components/inset-text/macro.njk" import govukInsetText %}
+{% from "govuk/components/panel/macro.njk" import govukPanel %}
+
+{% block content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+
+    <h1 class="govuk-heading-l">Your coaching session</h1>
+
+    {% if followup %}
+      {{ govukInsetText({
+        html: 'Last time you committed to: <strong>' + followup.text + '</strong>. How did it go?'
+      }) }}
+    {% endif %}
+
+    {% if commitment %}
+      {{ govukPanel({
+        titleText: "Your commitment",
+        text: commitment.text
+      }) }}
+    {% endif %}
+
+    {# Stance-shift suggestion: surfaced, never auto-applied (WCAG 3.2.2). #}
+    <div id="stance-shift-slot" aria-live="polite">
+    {% if suggestedShift %}
+      {{ govukNotificationBanner({
+        titleText: "A different approach might help",
+        html: 'Your coach senses a shift could help. You can change how the coach shows up from the <a class="govuk-notification-banner__link" href="/">start page</a>.'
+      }) }}
+    {% endif %}
+    </div>
+
+    <section aria-label="Coaching conversation">
+      <ol class="app-chat__messages" id="chat-messages" role="log" aria-live="polite" aria-atomic="false" aria-label="Conversation messages">
+        {% for m in messages %}
+          <li class="app-chat__message app-chat__message--{{ m.role }}">
+            <p class="govuk-body">
+              <span class="govuk-visually-hidden">{% if m.role == 'coach' %}Coach said: {% else %}You said: {% endif %}</span>
+              {{ m.text }}
+            </p>
+          </li>
+        {% endfor %}
+      </ol>
+    </section>
+
+    {# "Coach is thinking" status for the JS-enhanced path. #}
+    <div id="chat-status" role="status" aria-live="polite" class="govuk-visually-hidden"></div>
+
+    <div class="app-chat__prompts">
+      <p class="govuk-body-s">Try asking:</p>
+      <ul class="govuk-list">
+        <li>{{ govukButton({ text: "What's making me feel stretched right now?", classes: "govuk-button--secondary app-chat__prompt-btn", attributes: { type: "button", "data-prompt": "What's making me feel stretched right now?" } }) }}</li>
+        <li>{{ govukButton({ text: "Help me prepare for a difficult conversation", classes: "govuk-button--secondary app-chat__prompt-btn", attributes: { type: "button", "data-prompt": "Help me prepare for a difficult conversation" } }) }}</li>
+        <li>{{ govukButton({ text: "I don't feel like I'm leading, just reacting", classes: "govuk-button--secondary app-chat__prompt-btn", attributes: { type: "button", "data-prompt": "I don't feel like I'm leading, just reacting" } }) }}</li>
+      </ul>
+    </div>
+
+    <form method="post" action="/coach" id="chat-form" novalidate>
+      {{ govukTextarea({
+        name: "message",
+        id: "message",
+        label: { text: "Your message", classes: "govuk-label--s" },
+        hint: { text: "Type a message, or pick one of the suggestions above." },
+        rows: 3,
+        attributes: { autocomplete: "off", spellcheck: "true" }
+      }) }}
+      {{ govukButton({ text: "Send message", attributes: { "data-prevent-double-click": "true" } }) }}
+    </form>
+
+    <form method="post" action="/coach/end">
+      {{ govukButton({ text: "End session and capture a commitment", classes: "govuk-button--secondary" }) }}
+    </form>
+
+  </div>
+
+  <div class="govuk-grid-column-one-third">
+    <h2 class="govuk-heading-s">This session</h2>
+    <p class="govuk-body-s">Showing up: <strong>{{ stanceLabel }}</strong><br>Week: <strong>{{ mood }}</strong></p>
+    <p class="govuk-body-s"><a class="govuk-link" href="/dashboard">Explore your week &rarr;</a></p>
+  </div>
+</div>
+{% endblock %}

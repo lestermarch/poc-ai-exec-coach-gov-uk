@@ -1,0 +1,27 @@
+{% extends "layouts/base.njk" %}
+{% set title = "My week" %}
+
+{% block content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+
+    <h1 class="govuk-heading-l">Your week, as a conversation</h1>
+    <p class="govuk-body">
+      These aren't a report card. Each one is a starting point — select a topic to explore it with
+      your coach.
+    </p>
+
+    <ul class="govuk-list app-hooks__list" aria-label="Coaching conversation hooks">
+      {% for hook in hooks %}
+        <li class="app-hooks__item">
+          <a class="govuk-link app-hooks__link" href="/coach?hook={{ hook.key }}">
+            {{ hook.question }}
+          </a>
+          <p class="govuk-hint app-hooks__hint">{{ hook.hint }}</p>
+        </li>
+      {% endfor %}
+    </ul>
+
+  </div>
+</div>
+{% endblock %}
