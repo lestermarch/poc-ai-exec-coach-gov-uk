@@ -46,6 +46,21 @@ def _read(name: str) -> str:
     return (_PROMPTS_DIR / name).read_text(encoding="utf-8").strip()
 
 
+def base_instructions() -> str:
+    """Base coaching identity + principles, for the deployed (hosted) agent definition.
+
+    The runtime layers stance/mood/signal context per turn on top of this (see
+    ``compose_system_prompt``); the hosted agent carries only the stable base + tool guidance.
+    """
+    return (
+        _read("base.md")
+        + "\n\nEach turn you may receive a STANCE, a MOOD, and SIGNAL CONTEXT. Adapt your "
+        "coaching move accordingly. You may call the get_week_profile tool to ground yourself "
+        "in the person's week, but never report bare metrics — always attach a reflective "
+        "question."
+    )
+
+
 def _signal_context(profile: WeekProfile | None, opened_hook: str | None) -> str:
     if profile is None:
         return (

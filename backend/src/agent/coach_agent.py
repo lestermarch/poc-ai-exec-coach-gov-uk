@@ -96,7 +96,11 @@ class CoachAgent:
         return {"commitment_id": commitment.commitment_id, "text": commitment.text}
 
     def reset(self, *, user_id: str) -> None:
-        """Wipe the user's coaching memory (FR-016a)."""
+        """Wipe the user's coaching memory (FR-016a), incl. any live Foundry conversation."""
+        thread_id = self.memory.thread_id(user_id)
+        reset_conversation = getattr(self.llm_client, "reset_conversation", None)
+        if reset_conversation is not None:
+            reset_conversation(thread_id)
         self.memory.reset(user_id)
 
 

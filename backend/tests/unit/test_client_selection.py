@@ -21,10 +21,11 @@ def test_foundry_selected_when_configured(monkeypatch):
     from agent.foundry_client import FoundryLLMClient
 
     client = _build_llm_client()
-    # Constructed lazily with no network and no agent-framework import required.
+    # Constructed lazily with no network and no SDK import required.
     assert isinstance(client, FoundryLLMClient)
     assert client.endpoint == "https://example.services.ai.azure.com"
-    assert client._agent is None  # heavy SDK import deferred to first complete()
+    assert client._openai is None  # heavy SDK import deferred to first complete()
+    assert client._conversations == {}  # no conversations created yet
 
 
 def test_foundry_client_requires_endpoint(monkeypatch):

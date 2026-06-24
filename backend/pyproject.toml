@@ -17,8 +17,13 @@ dev = [
     "black>=24.0",
 ]
 # Installed only in a live Foundry environment; not required for the offline suite.
+# The runtime uses the azure-ai-projects Responses API; agent-framework is optional.
 foundry = [
-    "agent-framework",
+    "azure-ai-projects>=2.2.0",
+    "azure-identity>=1.17",
+]
+voice = [
+    "azure-ai-voicelive[aiohttp]>=1.2",
     "azure-identity>=1.17",
 ]
 
