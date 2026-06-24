@@ -1,0 +1,15 @@
+# Backend (FastAPI) container for the Executive Coaching Agent.
+# Keyless: authenticates to Foundry with the attached user-assigned managed identity.
+FROM python:3.12-slim
+
+WORKDIR /app
+
+# Install the backend with the Foundry extra (azure-ai-projects + azure-identity).
+COPY pyproject.toml ./
+COPY src ./src
+RUN pip install --no-cache-dir ".[foundry]" uvicorn
+
+EXPOSE 8000
+
+# api.app:app with src on the path.
+CMD ["uvicorn", "api.app:app", "--app-dir", "src", "--host", "0.0.0.0", "--port", "8000"]
