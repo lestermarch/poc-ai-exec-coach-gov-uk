@@ -41,6 +41,9 @@ param modelCapacity int = 30
 @description('Grant the app identity the Voice Live role (Cognitive Services User) too.')
 param enableVoiceLive bool = false
 
+@description('Deploy a realtime model (gpt-realtime) for Voice Live.')
+param deployVoiceLive bool = false
+
 @description('Resource tags applied to all resources.')
 param tags object = {
   workload: 'exec-coach-poc'
@@ -70,6 +73,7 @@ module foundry 'modules/foundry.bicep' = {
     modelVersion: modelVersion
     modelSkuName: modelSkuName
     modelCapacity: modelCapacity
+    deployVoiceLive: deployVoiceLive
     tags: tags
   }
 }
@@ -91,6 +95,9 @@ output foundryAccountName string = foundry.outputs.accountName
 
 @description('Foundry project name.')
 output foundryProjectName string = foundry.outputs.projectName
+
+@description('Voice Live realtime model deployment name (empty if not deployed).')
+output voiceModelDeployment string = foundry.outputs.voiceModelDeployment
 
 @description('App managed-identity principal id (no secrets are emitted).')
 output appIdentityPrincipalId string = identity.outputs.principalId

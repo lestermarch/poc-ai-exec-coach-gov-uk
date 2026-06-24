@@ -36,6 +36,18 @@ param modelSkuName string = 'GlobalStandard'
 @description('Model deployment capacity (TPM, in thousands).')
 param modelCapacity int = 30
 
+@description('Also deploy a realtime model for Voice Live.')
+param deployVoiceLive bool = false
+
+@description('Voice Live realtime model name.')
+param voiceModelName string = 'gpt-realtime'
+
+@description('Voice Live realtime model version.')
+param voiceModelVersion string = '2025-08-28'
+
+@description('Voice Live realtime model capacity (TPM, in thousands).')
+param voiceModelCapacity int = 1
+
 @description('Resource tags.')
 param tags object = {}
 
@@ -92,6 +104,28 @@ resource project 'Microsoft.CognitiveServices/accounts/projects@2025-04-01-previ
   }
 }
 
+// Optional realtime model for Voice Live (spoken role-play / conversation prep).
+// Cognitive Services serialises deployment creation on an account, so this is chained
+// after the chat model deployment via dependsOn.
+resource voiceDeployment 'Microsoft.CognitiveServices/accounts/deployments@2024-10-01' = if (deployVoiceLive) {
+  parent: account
+  name: voiceModelName
+  sku: {
+    name: 'GlobalStandard'
+    capacity: voiceModelCapacity
+  }
+  properties: {
+    model: {
+      name: voiceModelName
+      format: 'OpenAI'
+      version: voiceModelVersion
+    }
+  }
+  dependsOn: [
+    modelDeployment
+  ]
+}
+
 @description('Foundry (AIServices) account name.')
 output accountName string = account.name
 
@@ -106,3 +140,6 @@ output projectName string = project.name
 
 @description('Constructed Foundry project endpoint for Agent Framework (FOUNDRY_PROJECT_ENDPOINT).')
 output projectEndpoint string = 'https://${account.name}.services.ai.azure.com/api/projects/${project.name}'
+
+@description('Deployed Voice Live realtime model name (empty if not deployed).')
+output voiceModelDeployment string = deployVoiceLive ? voiceModelName : ''
