@@ -40,25 +40,34 @@ Microsoft-strategic path for this client).
 
 ## D2. Bicep resource model
 
-**Decision**: Provision via the AVM **pattern** module `avm/ptn/ai-ml/ai-foundry:0.7.0`, which
-wraps the account, project, model deployment, capability hosts, associated resources (Storage,
-Cosmos DB for threads, AI Search), and RBAC. Underlying resource types:
+**Decision (revised after live deployment)**: Provision **hand-authored, keyless** Foundry core
+resources (account + project + model deployment). We initially used the AVM **pattern** module
+`avm/ptn/ai-ml/ai-foundry:0.7.0`, but its standard-agent-setup creates BYO resource
+*connections that list account keys*, which **fails on a subscription that enforces keyless auth**
+(`disableLocalAuth=true` via Azure Policy) — observed live as
+`"Failed to list key. disableLocalAuth is set to be true"`. The simpler hand-authored path aligns
+with the enforced security posture and is sufficient for the PoC. Resource types/versions (from
+`microsoft-foundry/foundry-samples:40-basic-agent-setup`):
 
 | Resource | ARM type | API version |
 |----------|----------|-------------|
 | Foundry account | `Microsoft.CognitiveServices/accounts` (kind `AIServices`) | `2025-04-01-preview` |
 | Foundry project | `…/accounts/projects` | `2025-04-01-preview` |
 | Model deployment | `…/accounts/deployments` | `2024-10-01` (stable) |
-| Account capability host | `…/accounts/capabilityHosts` (kind `Agents`) | `2025-04-01-preview` |
-| Project capability host | `…/accounts/projects/capabilityHosts` (kind `Agents`) | `2025-04-01-preview` |
 
-**Rationale**: the pattern module is Microsoft's recommended one-stop Foundry deployment and is
-used in MS solution accelerators; it keeps our Bicep small and AVM-compliant.
+**Rationale**: keep the PoC simple and keyless. BYO Agent Service capability hosts (Cosmos-backed
+threads, AI Search) are deferred — they require either a policy exemption or a managed (non-BYO)
+capability host, and Agent Framework can persist per-user threads via the project without them for
+the demo.
 
-**Alternatives considered**: hand-rolled resources from `foundry-samples` (kept as a reference/
-fallback for the capability-host wiring); AVM **res** module `avm/res/cognitive-services/
-account:0.15.0` alone (rejected: doesn't provision `accounts/projects` — tracked in
-bicep-registry-modules #5319).
+**Alternatives considered**: AVM pattern module `avm/ptn/ai-ml/ai-foundry:0.7.0` (rejected for this
+subscription: key-listing incompatible with enforced keyless — see above; still a good choice in a
+subscription that permits local auth); AVM **res** module `avm/res/cognitive-services/
+account:0.15.0` alone (doesn't provision `accounts/projects` — bicep-registry-modules #5319).
+
+> **Live deployment (verified 2026-06-24, sub ME-MngEnvMCAP580954-lestermarch-1)**: account
+> `aiexeccoachyeppgw` (`disableLocalAuth: true`), project `execcoach-proj`, gpt-4o — all
+> `Succeeded`; user-assigned identity granted data-plane + Cognitive Services User roles.
 
 > Citations: `Azure/bicep-registry-modules:avm/ptn/ai-ml/ai-foundry/main.bicep` (v0.7);
 > `microsoft-foundry/foundry-samples:.../40-basic-agent-setup/main.bicep`,
@@ -70,22 +79,20 @@ bicep-registry-modules #5319).
 
 **Decisions**:
 - **Managed identity** for the app; **no keys** in code or repo.
-- App's identity gets the **`Foundry User`** role (`64702f94-c441-49e6-a78b-ef80e0188fee`) on
-  the Foundry account. Do **not** use `Cognitive Services *` or `Azure AI Developer` roles for
-  Foundry (the docs warn against it) — **except Voice Live**, which needs **both**
-  `Cognitive Services User` **and** `Foundry User`.
-- `disableLocalAuth`: target `true`. **Known platform limitation (mid-2026)**: the Agent Service
-  capability host currently requires `disableLocalAuth: false`. We record this as an explicit,
-  documented exception with **compensating controls** (private endpoints, network ACLs default-
-  deny, Entra-only user-plane access, no keys distributed to clients) and a TODO to flip to
-  `true` once the platform supports it.
+- App's identity gets the Foundry data-plane role (`64702f94-c441-49e6-a78b-ef80e0188fee`). This
+  GUID is being renamed to **`Foundry User`** but still surfaces as **`Azure AI Developer`** in
+  some tenants (observed in the deployment subscription) — same GUID, same access. Voice Live
+  **also** needs `Cognitive Services User`.
+- `disableLocalAuth`: **`true` (fully keyless)** — confirmed working in the live deployment. The
+  subscription **enforces** this via Azure Policy, which is also why the BYO-capability-host /
+  key-listing AVM path was abandoned (D2). The earlier "must be false for Agent Service" exception
+  no longer applies because we do **not** provision BYO capability hosts in the PoC.
 
-**Rationale**: meets Constitution Principle VII (data stewardship, no secrets) as closely as the
-platform currently allows, and is honest about the one unavoidable exception.
+**Rationale**: fully satisfies Constitution Principle VII (no secrets) and matches the
+subscription's enforced posture — no exception needed.
 
 > Citations: `learn.microsoft.com/azure/ai-foundry/concepts/rbac-foundry`;
-> `learn.microsoft.com/azure/ai-services/speech-service/voice-live-how-to`;
-> `avm/ptn/ai-ml/ai-foundry/CHANGELOG.md` (disableLocalAuth/caphost note).
+> `learn.microsoft.com/azure/ai-services/speech-service/voice-live-how-to`.
 
 ---
 

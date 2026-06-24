@@ -1,19 +1,28 @@
-// Provisions Azure AI Foundry (account + project + model deployment + Agent Service capability
-// hosts + associated thread/vector/storage resources) via the pinned AVM pattern module.
+// Provisions Azure AI Foundry (account + project + model deployment) — hand-authored and
+// KEYLESS (disableLocalAuth: true), aligned with the subscription's enforced security policy.
 //
-// Pinned: avm/ptn/ai-ml/ai-foundry:0.7.0 (no floating versions — FR-003).
-// Resource model + decisions: specs/002-foundry-infrastructure/research.md (D2).
+// Why not the AVM pattern module here: avm/ptn/ai-ml/ai-foundry's standard agent setup creates
+// BYO resource *connections* that list account keys. That is fundamentally incompatible with a
+// subscription that enforces keyless auth (disableLocalAuth=true via Azure Policy) — the
+// key-listing step fails. We therefore hand-author the keyless-compatible core resources using
+// the verified foundry-samples skeleton. See specs/002-foundry-infrastructure/research.md (D3).
+//
+// Resource types/api versions are taken from microsoft-foundry/foundry-samples
+// (40-basic-agent-setup).
 
-metadata description = 'Azure AI Foundry account/project/agent service via AVM pattern module.'
+metadata description = 'Azure AI Foundry account/project/model deployment — keyless.'
 
-@description('Base name used to derive resource names.')
-param baseName string
+@description('Foundry (AIServices) account name.')
+param accountName string
 
-@description('Azure region.')
-param location string
+@description('Foundry project name.')
+param projectName string
 
 @description('Project display name.')
 param projectDisplayName string = 'Executive Coaching Project'
+
+@description('Azure region.')
+param location string
 
 @description('Model deployment name (e.g. gpt-4o).')
 param modelName string = 'gpt-4o'
@@ -27,57 +36,73 @@ param modelSkuName string = 'GlobalStandard'
 @description('Model deployment capacity (TPM, in thousands).')
 param modelCapacity int = 30
 
-@description('''
-Disable local (API key) auth. Ideal value is true (Constitution VII), but the Agent Service
-capability host currently requires false (platform limitation, mid-2026). See plan Complexity
-Tracking. Default false to keep Agent Service functional with compensating controls.
-''')
-param disableLocalAuth bool = false
-
-@description('Provision Agent Service capability hosts + associated resources (Storage, Cosmos, AI Search).')
-param enableAgentService bool = true
-
 @description('Resource tags.')
 param tags object = {}
 
-module aiFoundry 'br/public:avm/ptn/ai-ml/ai-foundry:0.7.0' = {
-  name: 'avm-ai-foundry'
-  params: {
-    baseName: baseName
-    location: location
-    tags: tags
-    includeAssociatedResources: enableAgentService
-    aiModelDeployments: [
-      {
-        name: modelName
-        model: {
-          format: 'OpenAI'
-          name: modelName
-          version: modelVersion
-        }
-        sku: {
-          name: modelSkuName
-          capacity: modelCapacity
-        }
-      }
-    ]
-    aiFoundryConfiguration: {
-      allowProjectManagement: true
-      disableLocalAuth: disableLocalAuth
-      createCapabilityHosts: enableAgentService
-      project: {
-        name: '${baseName}-project'
-        displayName: projectDisplayName
-      }
+// AI Foundry account. disableLocalAuth: true — keyless only (Constitution VII), which this
+// subscription also enforces by policy. The app authenticates with its managed identity.
+resource account 'Microsoft.CognitiveServices/accounts@2025-04-01-preview' = {
+  name: accountName
+  location: location
+  tags: tags
+  sku: {
+    name: 'S0'
+  }
+  kind: 'AIServices'
+  identity: {
+    type: 'SystemAssigned'
+  }
+  properties: {
+    allowProjectManagement: true
+    customSubDomainName: toLower(accountName)
+    publicNetworkAccess: 'Enabled'
+    disableLocalAuth: true
+  }
+}
+
+// Model deployment (the coaching agent's model).
+resource modelDeployment 'Microsoft.CognitiveServices/accounts/deployments@2024-10-01' = {
+  parent: account
+  name: modelName
+  sku: {
+    name: modelSkuName
+    capacity: modelCapacity
+  }
+  properties: {
+    model: {
+      name: modelName
+      format: 'OpenAI'
+      version: modelVersion
     }
   }
 }
 
+// Foundry project (development/isolation boundary; hosts the single coaching agent).
+resource project 'Microsoft.CognitiveServices/accounts/projects@2025-04-01-preview' = {
+  parent: account
+  name: projectName
+  location: location
+  tags: tags
+  identity: {
+    type: 'SystemAssigned'
+  }
+  properties: {
+    displayName: projectDisplayName
+    description: 'Single coaching agent for the Executive Coaching POC.'
+  }
+}
+
 @description('Foundry (AIServices) account name.')
-output accountName string = aiFoundry.outputs.aiServicesName
+output accountName string = account.name
 
 @description('Foundry account resource id.')
-output accountResourceId string = resourceId('Microsoft.CognitiveServices/accounts', aiFoundry.outputs.aiServicesName)
+output accountResourceId string = account.id
+
+@description('Foundry account endpoint host.')
+output accountEndpoint string = account.properties.endpoint
 
 @description('Foundry project name.')
-output projectName string = aiFoundry.outputs.aiProjectName
+output projectName string = project.name
+
+@description('Constructed Foundry project endpoint for Agent Framework (FOUNDRY_PROJECT_ENDPOINT).')
+output projectEndpoint string = 'https://${account.name}.services.ai.azure.com/api/projects/${project.name}'

@@ -4,16 +4,22 @@
 
 **Input**: Feature specification from `specs/002-foundry-infrastructure/spec.md`
 
+> **Revision (2026-06-24, post-deployment)**: The deployment subscription enforces keyless auth
+> (`disableLocalAuth=true`) via Azure Policy. The AVM pattern module's BYO-capability-host setup
+> lists account keys and therefore failed. We pivoted to **hand-authored, fully keyless** Bicep
+> (account + project + gpt-4o), deferring BYO Agent Service capability hosts for the PoC. The
+> `disableLocalAuth: false` exception below is consequently **resolved/withdrawn** (we are fully
+> keyless). The stack is deployed and verified live (see research.md D2). References to the AVM
+> pattern module elsewhere in this plan reflect the original approach and are retained for history.
+
 ## Summary
 
-Provision Azure AI Foundry (account, project, model deployment, Agent Service capability hosts)
-as Bicep using the pinned AVM pattern module `avm/ptn/ai-ml/ai-foundry`, with a user-assigned
-managed identity, least-privilege `Foundry User` RBAC, **Sweden Central** residency (region
-allow-listed; UK South available), and an optional private-networking toggle. Then wire the
-single coaching agent's `FoundryLLMClient` to Foundry via Microsoft Agent Framework, preserving
-the offline `EchoLLMClient` fallback. Verification is `az bicep build` + `az deployment group
-validate` and the unchanged `001` offline test suite; live deployment + a Foundry-connected
-smoke test are run by the operator in-tenant.
+Provision Azure AI Foundry (account, project, gpt-4o model deployment) as **hand-authored,
+keyless** Bicep, with a user-assigned managed identity, least-privilege Foundry data-plane RBAC,
+and **Sweden Central** residency (region allow-listed; UK South available). Then wire the single
+coaching agent's `FoundryLLMClient` to Foundry via Microsoft Agent Framework, preserving the
+offline `EchoLLMClient` fallback. Verification is `az bicep build` + `az deployment group validate`
++ a successful live `az deployment group create`, and the unchanged `001` offline test suite.
 
 ## Technical Context
 
@@ -122,6 +128,10 @@ exception); D4 residency + networking; D5 Voice Live. All grounded with citation
 
 ## Complexity Tracking
 
-| Violation | Why Needed | Simpler Alternative Rejected Because |
-|-----------|------------|--------------------------------------|
-| `disableLocalAuth: false` on the Foundry account | The Agent Service capability host's internal service-to-service calls do not yet support Entra-only auth (platform limitation, mid-2026). Without it, Agent Service does not function. | Setting `true` (the security ideal) currently breaks Agent Service. Mitigated by managed-identity user-plane access, no key distribution, network ACLs default-deny, and private endpoints; tracked to flip to `true` when supported. |
+No constitution violations in the delivered design. The original `disableLocalAuth: false`
+exception (below) was **withdrawn**: we deploy fully keyless (`disableLocalAuth: true`) by dropping
+the BYO Agent Service capability hosts that required it. Retained for history:
+
+| Violation (withdrawn) | Original reason | Resolution |
+|-----------------------|-----------------|------------|
+| ~~`disableLocalAuth: false` on the Foundry account~~ | The AVM BYO capability host listed account keys, requiring local auth. | Resolved by hand-authoring keyless resources and deferring BYO capability hosts — the account is now `disableLocalAuth: true`, matching the subscription's enforced policy. |
