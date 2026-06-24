@@ -109,6 +109,28 @@ def create_app() -> FastAPI:
         agent.reset(user_id=req.user_id)
         return {"user_id": req.user_id, "state": "reset"}
 
+    @app.get("/api/signals/week-profile")
+    def week_profile(user_id: str = "demo-user-1") -> dict:
+        """Return the (mocked) Work-IQ week profile for the dashboard to render as hooks.
+
+        The dashboard presents these as reflective conversation hooks (question dominant, number
+        de-emphasised) — never a bare readout (Constitution I). Data still comes via the provider
+        boundary, so a real Work-IQ connector is a one-class swap.
+        """
+        profile = agent.provider.get_week_profile(user_id)
+        if profile is None:
+            return {"available": False}
+        return {
+            "available": True,
+            "meeting_count": profile.meeting_count,
+            "meeting_fragmentation": profile.meeting_fragmentation,
+            "focus_blocks_60min_plus": profile.focus_blocks_60min_plus,
+            "time_balance": profile.time_balance,
+            "recurring_attendees": profile.recurring_attendees,
+            "after_hours_load": profile.after_hours_load,
+            "accepted_vs_declined_ratio": profile.accepted_vs_declined_ratio,
+        }
+
     @app.post("/api/voice/roleplay/plan")
     def voice_roleplay_plan(req: VoicePlanReq) -> dict:
         """Return the Voice Live session plan for the counterpart phase.
