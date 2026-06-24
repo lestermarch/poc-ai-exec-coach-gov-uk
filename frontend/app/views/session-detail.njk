@@ -1,0 +1,30 @@
+{% extends "layouts/base.njk" %}
+{% set title = session.title %}
+
+{% block content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+
+    <a class="govuk-back-link" href="/sessions">Back to past sessions</a>
+    <h1 class="govuk-heading-l">{{ session.title }}</h1>
+    <p class="govuk-hint">{{ session.when }}</p>
+    {% if session.summary %}
+      <p class="govuk-body"><strong>Summary:</strong> {{ session.summary }}</p>
+    {% endif %}
+
+    <section aria-label="Session conversation">
+      <ol class="app-chat__messages" aria-label="Conversation messages">
+        {% for m in session.messages %}
+          <li class="app-chat__message app-chat__message--{{ m.role }}">
+            <p class="govuk-body">
+              <span class="govuk-visually-hidden">{% if m.role == 'coach' %}Coach said: {% else %}You said: {% endif %}</span>
+              {{ m.text }}
+            </p>
+          </li>
+        {% endfor %}
+      </ol>
+    </section>
+
+  </div>
+</div>
+{% endblock %}

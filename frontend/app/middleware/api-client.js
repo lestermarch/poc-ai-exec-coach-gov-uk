@@ -48,6 +48,15 @@ export const api = {
   resetSession: (userId) =>
     call('/api/session/reset', { method: 'POST', body: { user_id: userId } }),
 
+  listSessions: () => call('/api/sessions'),
+
+  getSession: (sessionId) => call(`/api/sessions/${encodeURIComponent(sessionId)}`),
+
+  listActions: () => call('/api/actions'),
+
+  markActionDone: (actionId) =>
+    call(`/api/actions/${encodeURIComponent(actionId)}/done`, { method: 'POST' }),
+
   weekProfile: (userId) =>
     call('/api/signals/week-profile', { query: { user_id: userId } }),
 

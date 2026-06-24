@@ -22,6 +22,19 @@
       {% endfor %}
     </ul>
 
+    {% if openCommitments and openCommitments.length > 0 %}
+      <h2 class="govuk-heading-m">Commitments you're tracking</h2>
+      <p class="govuk-body">Pick up where you left off — talk one through with your coach.</p>
+      <ul class="govuk-list app-hooks__list" aria-label="Open commitments">
+        {% for c in openCommitments %}
+          <li class="app-hooks__item">
+            <a class="govuk-link app-hooks__link" href="/coach?hook=briefing">How is this going: {{ c.text }}</a>
+          </li>
+        {% endfor %}
+      </ul>
+      <p class="govuk-body"><a class="govuk-link" href="/commitments">See all your commitments</a></p>
+    {% endif %}
+
   </div>
 </div>
 {% endblock %}

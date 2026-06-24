@@ -10,6 +10,8 @@ import checkInRoutes from './routes/check-in.js';
 import coachRoutes from './routes/coach.js';
 import dashboardRoutes from './routes/dashboard.js';
 import voiceRoutes from './routes/voice.js';
+import sessionsRoutes from './routes/sessions.js';
+import commitmentsRoutes from './routes/commitments.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(__dirname, '..');
@@ -60,6 +62,8 @@ app.use('/check-in', checkInRoutes);
 app.use('/coach', coachRoutes);
 app.use('/dashboard', dashboardRoutes);
 app.use('/voice', voiceRoutes);
+app.use('/sessions', sessionsRoutes);
+app.use('/commitments', commitmentsRoutes);
 
 // --- GOV.UK-styled error handler ---
 app.use((err, req, res, next) => {

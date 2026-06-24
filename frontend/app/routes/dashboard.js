@@ -47,9 +47,17 @@ router.get('/', async (req, res, next) => {
   if (!req.session.stance) return res.redirect('/');
   try {
     const profile = await api.weekProfile(config.demoUserId);
+    let openCommitments = [];
+    try {
+      const { actions } = await api.listActions();
+      openCommitments = (actions || []).filter((a) => a.status === 'open').slice(0, 4);
+    } catch {
+      openCommitments = [];
+    }
     res.render('dashboard.njk', {
       currentPage: 'dashboard',
       hooks: buildHooks(profile),
+      openCommitments,
     });
   } catch (err) {
     next(err);

@@ -61,6 +61,12 @@ targeting the **GitHub Copilot** agent.
 **54 offline tests pass; live agent + Voice Live verified; the web app is deployed and reachable on
 a public URL, serving live coaching.** See `specs/00{1,2,3,4,5}-*/`.
 
+- **Persistent memory (006)** — durable per-user memory in **Azure Cosmos DB** (serverless, keyless):
+  sessions persist with **summaries**, **commitments** are tracked across sessions with status, the
+  coach **follows up open commitments**, and a GDS UI lets you navigate **past sessions** and your
+  **commitments** (surfaced on the dashboard too). Verified durable across restart, live, and
+  deployed. 57 offline tests pass.
+
 ## Constraints
 
 Public-sector / UK government department context. **No real Work-IQ data** is

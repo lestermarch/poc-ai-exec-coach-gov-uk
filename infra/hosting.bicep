@@ -36,6 +36,12 @@ param foundryAgentModel string = 'gpt-4o'
 @description('Voice Live realtime model name.')
 param foundryVoiceModel string = 'gpt-realtime'
 
+@description('Cosmos DB endpoint for durable memory (empty = in-memory store).')
+param cosmosEndpoint string = ''
+
+@description('Cosmos DB database name.')
+param cosmosDatabase string = 'execcoach'
+
 @description('Session secret for the frontend (server-side session).')
 @secure()
 param sessionSecret string
@@ -115,8 +121,10 @@ resource backend 'Microsoft.App/containerApps@2024-03-01' = {
             { name: 'FOUNDRY_AGENT_MODEL', value: foundryAgentModel }
             { name: 'FOUNDRY_VOICE_LIVE_ENDPOINT', value: foundryVoiceLiveEndpoint }
             { name: 'FOUNDRY_VOICE_MODEL', value: foundryVoiceModel }
-            // The container authenticates to Foundry with this user-assigned identity.
+            // The container authenticates to Foundry + Cosmos with this user-assigned identity.
             { name: 'AZURE_CLIENT_ID', value: appIdentity.properties.clientId }
+            { name: 'COSMOS_ENDPOINT', value: cosmosEndpoint }
+            { name: 'COSMOS_DATABASE', value: cosmosDatabase }
           ]
         }
       ]

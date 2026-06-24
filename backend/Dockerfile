@@ -4,10 +4,10 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-# Install the backend with the Foundry extra (azure-ai-projects + azure-identity).
+# Install the backend with Foundry + data extras (azure-ai-projects, azure-cosmos, azure-identity).
 COPY pyproject.toml ./
 COPY src ./src
-RUN pip install --no-cache-dir ".[foundry]" uvicorn
+RUN pip install --no-cache-dir ".[foundry,data]" uvicorn
 
 EXPOSE 8000
 

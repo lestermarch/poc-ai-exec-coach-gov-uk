@@ -1,0 +1,27 @@
+{% extends "layouts/base.njk" %}
+{% set title = "Past sessions" %}
+
+{% block content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+
+    <h1 class="govuk-heading-l">Past sessions</h1>
+    <p class="govuk-body">A look back at your coaching conversations.</p>
+
+    {% if sessions.length == 0 %}
+      <p class="govuk-body">You have no past sessions yet. <a class="govuk-link" href="/coach">Start coaching</a>.</p>
+    {% else %}
+      <ul class="govuk-list app-hooks__list" aria-label="Past coaching sessions">
+        {% for s in sessions %}
+          <li class="app-hooks__item">
+            <a class="govuk-link app-hooks__link" href="/sessions/{{ s.session_id }}">{{ s.title }}</a>
+            {% if s.summary %}<p class="govuk-body">{{ s.summary }}</p>{% endif %}
+            <p class="govuk-hint app-hooks__hint">{{ s.when }} &middot; {{ s.message_count }} messages</p>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "layouts/base.njk" %}
+{% set title = "Your commitments" %}
+
+{% from "govuk/components/tag/macro.njk" import govukTag %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+
+{% block content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+
+    <h1 class="govuk-heading-l">Your commitments</h1>
+    <p class="govuk-body">
+      Small, specific actions you committed to. Your coach follows up on the open ones to help you
+      make progress.
+    </p>
+
+    {% if actions.length == 0 %}
+      <p class="govuk-body">No commitments yet. They are captured when you end a coaching session.</p>
+    {% else %}
+      <ul class="govuk-list app-hooks__list" aria-label="Your commitments">
+        {% for a in actions %}
+          <li class="app-hooks__item">
+            <p class="govuk-body">
+              {{ a.text }}
+              {% if a.status == 'done' %}{{ govukTag({ text: "Done", classes: "govuk-tag--green" }) }}
+              {% else %}{{ govukTag({ text: "Open", classes: "govuk-tag--blue" }) }}{% endif %}
+            </p>
+            {% if a.status != 'done' %}
+              <form method="post" action="/commitments/{{ a.action_id }}/done">
+                {{ govukButton({ text: "Mark as done", classes: "govuk-button--secondary" }) }}
+              </form>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}
