@@ -39,13 +39,19 @@ targeting the **GitHub Copilot** agent.
 
 ## Status
 
-🚧 Bootstrapping. Constitution, design doc, spec, implementation plan, Phase 0/1 design docs,
-and the task breakdown are in place. The **Foundry-independent backend core is implemented and
-tested** (`backend/`, 38 passing tests): the Work-IQ provider boundary + mock, the single
-coaching agent with stance/mood/voice prompt composition, per-user memory, the transcript
-quality-eval harness, and an offline BFF (session/turn/end/reset) that demonstrates the
-commitment→follow-up loop. Live Foundry wiring, Voice Live, and the web frontend are the
-remaining work (see `specs/001-exec-coach-poc/tasks.md`).
+🚧 POC in active build. **Live on Microsoft Foundry** (Sweden Central, keyless):
+
+- **Platform (002)** — account, project, gpt-4o + gpt-realtime, user-assigned managed identity,
+  least-privilege RBAC, all via keyless Bicep. Deployed and verified.
+- **Coaching agent (003)** — the single agent runs **live** on Foundry (Responses API): per-turn
+  stance/mood modulation, deterministic Work-IQ grounding (mock provider) + a function tool,
+  per-user conversation memory, and the registered hosted agent `exec-coach`. Live text chat and a
+  **Voice Live** spoken role-play interface both verified against the cloud.
+- **Core behaviour (001)** — Work-IQ provider boundary, stance/mood/voice prompt composition,
+  per-user memory, and the transcript quality-eval harness, with an offline `EchoLLMClient` fallback.
+
+**54 offline tests pass; live smoke tests pass** against Foundry. Remaining: the web frontend and
+full browser audio for Voice Live. See `specs/00{1,2,3}-*/`.
 
 ## Constraints
 

@@ -66,3 +66,23 @@ def test_full_loop_commitment_then_followup(client):
     client.post("/api/session/reset", json={"user_id": user})
     start3 = client.post("/api/session/start", json={"user_id": user}).json()
     assert start3["followup"] is None
+
+
+def test_voice_roleplay_plan(client):
+    r = client.post(
+        "/api/voice/roleplay/plan",
+        json={
+            "user_id": "demo-user-1",
+            "stance": "strategist",
+            "mood": "overloaded",
+            "counterpart": "a sceptical senior stakeholder",
+        },
+    )
+    assert r.status_code == 200
+    plan = r.json()
+    assert plan["phase"] == "counterpart"
+    assert plan["config"]["turn_detection"]["type"] == "server_vad"
+    # Coaching policy + role-play framing + signal grounding present in the instructions.
+    instr = plan["config"]["instructions"]
+    assert "VOICE MODE" in instr and "ROLE-PLAY" in instr and "sceptical senior stakeholder" in instr
+

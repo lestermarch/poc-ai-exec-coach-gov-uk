@@ -52,6 +52,14 @@ class ResetReq(BaseModel):
     user_id: str
 
 
+class VoicePlanReq(BaseModel):
+    user_id: str
+    stance: Stance = Stance.MENTOR
+    mood: Mood = Mood.BALANCED
+    counterpart: str
+    objective: str = "Practise opening the conversation and handling pushback."
+
+
 def _build_llm_client():
     """Use Foundry when configured, otherwise the offline echo client."""
     if os.environ.get("FOUNDRY_PROJECT_ENDPOINT"):
@@ -100,6 +108,32 @@ def create_app() -> FastAPI:
     def reset(req: ResetReq) -> dict:
         agent.reset(user_id=req.user_id)
         return {"user_id": req.user_id, "state": "reset"}
+
+    @app.post("/api/voice/roleplay/plan")
+    def voice_roleplay_plan(req: VoicePlanReq) -> dict:
+        """Return the Voice Live session plan for the counterpart phase.
+
+        This is the SDK-free plan (coaching instructions + voice/VAD config) the frontend uses to
+        open the Voice Live WebSocket. Audio streaming itself is browser↔Voice Live; the backend
+        owns the coaching policy, grounding, and lifecycle. Reuses the same agent + Work-IQ.
+        """
+        from voice.voice_live import RolePlaySpec, build_voice_instructions, voice_session_config
+
+        profile = agent.provider.get_week_profile(req.user_id)
+        instructions = build_voice_instructions(
+            req.stance,
+            req.mood,
+            week_profile=profile,
+            phase="counterpart",
+            roleplay=RolePlaySpec(counterpart=req.counterpart, objective=req.objective),
+        )
+        return {
+            "voice_session_id": f"vs-{uuid.uuid4().hex[:8]}",
+            "phase": "counterpart",
+            "model": os.environ.get("FOUNDRY_VOICE_MODEL", "gpt-realtime"),
+            "thread_id": agent.memory.thread_id(req.user_id),
+            "config": voice_session_config(instructions),
+        }
 
     return app
 
