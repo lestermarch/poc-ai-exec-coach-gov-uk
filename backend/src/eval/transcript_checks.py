@@ -103,8 +103,15 @@ def check_transcript(
     *,
     session_closed: bool = False,
     prior_commitment: bool = False,
+    expect_commitment: bool = True,
 ) -> list[Violation]:
-    """Return all constitutional violations found in a transcript (empty == compliant)."""
+    """Return all constitutional violations found in a transcript (empty == compliant).
+
+    ``expect_commitment`` (default True) reflects a session the user chose to close *with* a
+    commitment: exactly one ``commitment``-tagged coach turn is required. Set it False for a
+    "just a chat" close (constitution v1.1.0 — committing is optional), where exactly zero
+    commitments are expected.
+    """
     violations: list[Violation] = []
 
     current_topic: str | None = None
@@ -165,14 +172,16 @@ def check_transcript(
     if question_to_statement_ratio(turns) < 1.0:
         violations.append(Violation("LOW_QS_RATIO", -1, "Question-to-statement ratio below 1.0."))
 
-    # Principle IV — exactly one commitment on a completed session.
+    # Principle IV — commitment count on a completed session.
+    # With commitment (expect_commitment): exactly one. "Just a chat" close: exactly zero.
     if session_closed:
         commitments = sum(
             1 for t in turns if t.get("role") == "coach" and "commitment" in set(t.get("tags", []))
         )
-        if commitments != 1:
+        want = 1 if expect_commitment else 0
+        if commitments != want:
             violations.append(
-                Violation("COMMITMENT_COUNT", -1, f"Completed session had {commitments} commitments (want 1).")
+                Violation("COMMITMENT_COUNT", -1, f"Completed session had {commitments} commitments (want {want}).")
             )
 
     return violations

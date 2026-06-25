@@ -118,6 +118,26 @@ def test_commitment_count_enforced_on_closed_session():
     assert "COMMITMENT_COUNT" not in codes
 
 
+def test_optional_commitment_close_expects_zero():
+    # "Just a chat" close (constitution v1.1.0): no commitment is the compliant outcome.
+    no_commit = [
+        {"role": "coach", "text": "What feels most important right now?", "topic_id": "t1"},
+        {"role": "coach", "text": "Thanks for talking it through.", "topic_id": "t1",
+         "tags": ["session_close"]},
+    ]
+    codes = {v.code for v in check_transcript(no_commit, session_closed=True, expect_commitment=False)}
+    assert "COMMITMENT_COUNT" not in codes
+
+    # A commitment present when none was expected is itself the violation.
+    one_commit = [
+        {"role": "coach", "text": "What will you do?", "topic_id": "t1"},
+        {"role": "coach", "text": "Your commitment: decline one meeting.", "topic_id": "t1",
+         "tags": ["commitment", "session_close"]},
+    ]
+    codes = {v.code for v in check_transcript(one_commit, session_closed=True, expect_commitment=False)}
+    assert "COMMITMENT_COUNT" in codes
+
+
 def test_missing_followup_flagged():
     turns = [{"role": "coach", "text": "What's new this week?", "topic_id": "t1"}]
     codes = {v.code for v in check_transcript(turns, prior_commitment=True)}
