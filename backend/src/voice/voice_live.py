@@ -65,8 +65,11 @@ def build_voice_instructions(
             + "\n\nROLE-PLAY: For now, play the COUNTERPART, not the coach. You are: "
             + roleplay.counterpart
             + f"\nThe person is rehearsing this objective: {roleplay.objective}\n"
-            "Stay in character with short, realistic spoken turns. When the person says they are "
-            "done, stop role-playing and wait to debrief."
+            "They are the one practising — they will make their case to YOU. Respond as this "
+            "counterpart genuinely would, pushing back honestly where it is warranted. Do NOT make "
+            "their argument for them, do not pitch or propose anything yourself, and do not slip "
+            "into coaching. Stay in character with short, realistic spoken turns. When the person "
+            "says they are done, stop role-playing and wait to debrief."
         )
     return (
         base

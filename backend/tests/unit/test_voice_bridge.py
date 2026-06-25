@@ -41,11 +41,20 @@ class _FakeSession:
         self.updates += 1
 
 
+class _FakeResponse:
+    def __init__(self) -> None:
+        self.creates = 0
+
+    async def create(self, *, response=None, event_id=None, additional_instructions=None) -> None:  # noqa: ANN001
+        self.creates += 1
+
+
 class _FakeConnection:
     """Emits a coach audio delta + transcript, signals ``events_done``, then idles until cancelled."""
 
     def __init__(self) -> None:
         self.session = _FakeSession()
+        self.response = _FakeResponse()
         self.input_audio_buffer = _FakeAudioBuffer()
         self.events_done = asyncio.Event()
 
@@ -124,6 +133,7 @@ def test_bridge_streams_audio_and_transcript_then_stops():
     assert any(m["type"] == "transcript" and m["role"] == "coach" for m in sent)
     assert types[-1] == "done"
     assert conn.input_audio_buffer.appended == ["QUJD"]  # mic chunk forwarded to Voice Live
+    assert conn.response.creates >= 1  # agent opens the role-play first
 
 
 def test_bridge_debrief_switches_phase():
@@ -132,6 +142,7 @@ def test_bridge_debrief_switches_phase():
 
     assert {"type": "phase", "phase": "debrief"} in sent
     assert conn.session.updates >= 2  # counterpart config + debrief reconfig
+    assert conn.response.creates >= 2  # role-play open + debrief open
 
 
 def test_bridge_no_endpoint_errors():

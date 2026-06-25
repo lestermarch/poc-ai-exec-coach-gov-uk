@@ -165,6 +165,16 @@ export function initVoice() {
     }
 
     setStatus('Connecting…');
+
+    // Create + resume the audio contexts NOW, within the click-initiated async flow, so they are
+    // not left suspended by the browser autoplay policy (a suspended context never fires
+    // onaudioprocess, so no mic audio would be sent, and no assistant audio would play).
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    inputCtx = new AudioCtx();
+    outputCtx = new AudioCtx();
+    try { await inputCtx.resume(); } catch { /* noop */ }
+    try { await outputCtx.resume(); } catch { /* noop */ }
+
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
     ws = new WebSocket(`${proto}://${location.host}/voice/stream`);
 
@@ -176,9 +186,6 @@ export function initVoice() {
       }));
 
       // Capture graph: mic → processor (outputs silence so there is no feedback).
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      inputCtx = new AudioCtx();
-      outputCtx = new AudioCtx();
       const source = inputCtx.createMediaStreamSource(micStream);
       processor = inputCtx.createScriptProcessor(4096, 1, 1);
       processor.onaudioprocess = (e) => {

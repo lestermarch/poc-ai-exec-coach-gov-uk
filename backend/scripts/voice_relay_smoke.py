@@ -30,18 +30,31 @@ async def main() -> int:
     uri = f"{WS_BASE}/voice/stream"
     async with websockets.connect(uri, additional_headers={"Cookie": cookie}, max_size=None) as ws:
         await ws.send(json.dumps({"type": "start", "counterpart": "a sceptical SRO"}))
+        ready = False
+        audio_frames = 0
+        transcript = []
+        deadline = asyncio.get_event_loop().time() + 25
         try:
-            for _ in range(6):
-                msg = json.loads(await asyncio.wait_for(ws.recv(), timeout=30))
-                print("FRAME:", msg.get("type"), msg.get("phase") or msg.get("message") or "")
-                if msg.get("type") == "ready":
-                    await ws.send(json.dumps({"type": "stop"}))
-                    return 0
-                if msg.get("type") == "error":
+            while asyncio.get_event_loop().time() < deadline:
+                msg = json.loads(await asyncio.wait_for(ws.recv(), timeout=25))
+                t = msg.get("type")
+                if t == "ready":
+                    ready = True
+                elif t == "audio":
+                    audio_frames += 1
+                elif t == "transcript" and msg.get("role") == "coach":
+                    transcript.append(msg.get("text", ""))
+                elif t == "error":
+                    print("ERROR:", msg.get("message"))
                     return 2
+                # The agent should OPEN unprompted — stop once we have proof it spoke first.
+                if ready and audio_frames > 3 and transcript:
+                    break
         except asyncio.TimeoutError:
             print("TIMEOUT")
-            return 3
+        await ws.send(json.dumps({"type": "stop"}))
+        print(f"ready={ready} audio_frames={audio_frames} coach_opened={''.join(transcript)[:120]!r}")
+        return 0 if (ready and audio_frames > 0 and transcript) else 3
     return 4
 
 

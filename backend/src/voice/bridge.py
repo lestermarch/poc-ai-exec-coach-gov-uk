@@ -121,10 +121,27 @@ async def voice_bridge(
                     )
                     await connection.session.update(session=build_request_session(debrief))
                     await send({"type": "phase", "phase": "debrief"})
+                    # Coach opens the debrief rather than waiting in silence.
+                    await connection.response.create(
+                        additional_instructions=(
+                            "Begin the debrief as the coach: acknowledge the rehearsal in one short "
+                            "spoken sentence and ask one reflective question."
+                        )
+                    )
                 elif mtype == "stop":
                     return
 
         async def outbound() -> None:
+            # Make the agent speak FIRST: open the role-play in character rather than waiting for
+            # the user (server VAD would otherwise sit silent until the person speaks).
+            await connection.response.create(
+                additional_instructions=(
+                    "Open the role-play in character as the counterpart you were told to play. In one "
+                    "short spoken sentence, acknowledge they have come to speak with you and invite "
+                    "THEM to make their case. You are the person being persuaded — do not pitch or "
+                    "propose anything yourself."
+                )
+            )
             async for event in connection:
                 if isinstance(event, ServerEventResponseAudioDelta):
                     # The SDK decodes the audio delta to raw bytes; re-encode to base64 for JSON
