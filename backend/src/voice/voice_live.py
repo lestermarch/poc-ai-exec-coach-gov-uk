@@ -29,8 +29,9 @@ from agent.stance import Mood, Stance, compose_system_prompt
 VOICE_MAX_SESSION_SECONDS = 600
 VOICE_IDLE_TIMEOUT_SECONDS = 60
 
-# Default Azure neural voice for the coach.
-DEFAULT_VOICE_NAME = "en-US-Ava:DragonHDLatestNeural"
+# Default Azure neural voice for the coach. UK English for a UK public-sector demo; override with
+# FOUNDRY_VOICE_NAME. (Voice Live accepts Azure neural voice names via AzureStandardVoice.)
+DEFAULT_VOICE_NAME = os.environ.get("FOUNDRY_VOICE_NAME", "en-GB-RyanNeural")
 
 # Server VAD parameters tuned for "tolerate silence" + barge-in.
 VAD_THRESHOLD = 0.5

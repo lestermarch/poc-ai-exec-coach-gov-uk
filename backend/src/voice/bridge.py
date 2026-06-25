@@ -151,10 +151,14 @@ async def voice_bridge(
                         delta = base64.b64encode(bytes(delta)).decode("ascii")
                     await send({"type": "audio", "audio": delta})
                 elif isinstance(event, ServerEventResponseAudioTranscriptDelta):
-                    await send({"type": "transcript", "role": "coach", "text": event.delta})
+                    await send(
+                        {"type": "transcript", "role": "coach", "text": event.delta,
+                         "item_id": getattr(event, "item_id", None)}
+                    )
                 elif isinstance(event, ServerEventConversationItemInputAudioTranscriptionCompleted):
                     await send(
-                        {"type": "transcript", "role": "user", "text": event.transcript, "final": True}
+                        {"type": "transcript", "role": "user", "text": event.transcript,
+                         "final": True, "item_id": getattr(event, "item_id", None)}
                     )
                 elif isinstance(event, ServerEventInputAudioBufferSpeechStarted):
                     # User started speaking — tell the browser to flush queued playback (barge-in).
