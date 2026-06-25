@@ -1,5 +1,5 @@
 {% extends "layouts/base.njk" %}
-{% set title = "Conversation practice" %}
+{% set title = "Voice call" %}
 
 {% from "govuk/components/button/macro.njk" import govukButton %}
 {% from "govuk/components/input/macro.njk" import govukInput %}
@@ -9,10 +9,14 @@
 <div class="govuk-grid-row">
   <div class="govuk-grid-column-two-thirds">
 
-    <h1 class="govuk-heading-l">Practise out loud</h1>
+    <h1 class="govuk-heading-l">Voice call</h1>
+
+    {# One coach, two modalities — switch between text chat and a voice call. #}
+    {% include "partials/mode-toggle.njk" %}
+
     <p class="govuk-body">
-      Rehearse a real conversation by talking to the coach. It plays the other person, then steps
-      back to help you reflect. Speak naturally — you can interrupt, and you can stop at any time.
+      Talk a real conversation through with the coach. It plays the other person, then steps back to
+      help you reflect. Speak naturally — you can interrupt, and you can stop at any time.
     </p>
 
     {{ govukInsetText({
@@ -21,7 +25,7 @@
     }) }}
 
     {{ govukInput({
-      label: { text: "Who are you practising with?", classes: "govuk-label--s" },
+      label: { text: "Who should the coach play?", classes: "govuk-label--s" },
       id: "counterpart",
       name: "counterpart",
       hint: { text: "For example: a sceptical senior stakeholder." },
@@ -29,11 +33,11 @@
     }) }}
 
     {{ govukInput({
-      label: { text: "What do you want to practise? (optional)", classes: "govuk-label--s" },
+      label: { text: "What do you want to work on? (optional)", classes: "govuk-label--s" },
       id: "objective",
       name: "objective",
       hint: { text: "For example: opening the conversation and handling pushback on cost." },
-      value: "Practise opening the conversation and handling pushback."
+      value: "Opening the conversation and handling pushback."
     }) }}
 
     <div id="voice-status" class="govuk-inset-text" role="status" aria-live="polite" aria-atomic="true">
@@ -61,11 +65,11 @@
     </section>
 
     <p class="govuk-body">
-      Prefer to type? <a class="govuk-link" href="/coach">Coach by text chat</a> instead.
+      Prefer to type? <a class="govuk-link" href="/coach">Switch to text chat</a>.
     </p>
 
     <noscript>
-      <p class="govuk-body">Voice practice needs JavaScript. You can still coach by
+      <p class="govuk-body">The voice call needs JavaScript. You can still coach by
         <a class="govuk-link" href="/coach">text chat</a>.</p>
     </noscript>
 

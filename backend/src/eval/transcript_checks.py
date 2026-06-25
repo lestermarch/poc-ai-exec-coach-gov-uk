@@ -87,14 +87,25 @@ def question_to_statement_ratio(turns: list[dict]) -> float:
     return questions / statements
 
 
-def evaluate_turn(text: str, questions_since_topic_start: int = 99) -> dict:
-    """Per-turn quality flags used by the live coach-turn endpoint contract."""
+def evaluate_turn(text: str, questions_since_topic_start: int = 99, phase: str | None = None) -> dict:
+    """Per-turn quality flags used by the live coach-turn endpoint contract.
+
+    ``phase`` (``explore`` | ``focus`` | ``act``) makes ``early_advice`` arc-aware: advice is a
+    violation in ``explore``, permitted once ``focus``/``act``; when ``phase`` is unknown it falls
+    back to the pre-arc heuristic (advice before two questions on the topic).
+    """
     suggestion_count = count_suggestions(text)
+    if phase == "explore":
+        early_advice = suggestion_count >= 1
+    elif phase in ("focus", "act"):
+        early_advice = False
+    else:
+        early_advice = suggestion_count >= 1 and questions_since_topic_start < 2
     return {
         "has_question": contains_question(text),
         "metric_mentioned": mentions_metric(text),
         "suggestion_count": suggestion_count,
-        "early_advice": suggestion_count >= 1 and questions_since_topic_start < 2,
+        "early_advice": early_advice,
     }
 
 
@@ -147,15 +158,23 @@ def check_transcript(
                 Violation("MULTI_SUGGESTION", idx, f"{suggestions} suggestions in one turn.")
             )
 
-        # Principle II — no advice before two questions in the current topic.
-        if suggestions >= 1 and questions_in_topic < 2:
-            violations.append(
-                Violation(
-                    "EARLY_ADVICE",
-                    idx,
-                    f"Advice after only {questions_in_topic} question(s) on this topic.",
+        # Principle II — advice timing is phase-aware (constitution v1.2.0). No advice while
+        # exploring; co-creation/advisory permitted once the topic is in focus/act. When a turn
+        # carries no phase, fall back to the pre-arc rule (no advice before two questions on topic).
+        phase = turn.get("phase")
+        if suggestions >= 1:
+            if phase == "explore":
+                violations.append(
+                    Violation("EARLY_ADVICE", idx, "Advice offered during the explore phase.")
                 )
-            )
+            elif phase not in ("focus", "act") and questions_in_topic < 2:
+                violations.append(
+                    Violation(
+                        "EARLY_ADVICE",
+                        idx,
+                        f"Advice after only {questions_in_topic} question(s) on this topic.",
+                    )
+                )
 
         # Principle IV — next-session follow-up on the first coach turn.
         if not first_coach_seen:
@@ -168,9 +187,16 @@ def check_transcript(
         if has_q:
             questions_in_topic += 1
 
-    # Principle III — session question-to-statement ratio.
-    if question_to_statement_ratio(turns) < 1.0:
+    # Principle III — question-to-statement ratio is phase-aware (constitution v1.2.0). The < 1.0
+    # gate applies to REFLECTIVE turns (everything but the Act phase), so occasional advisory turns
+    # in Act don't drag the reflective ratio down. The coach must still never stop asking entirely.
+    reflective = [t for t in turns if t.get("role") == "coach" and t.get("phase") != "act"]
+    if reflective and question_to_statement_ratio(reflective) < 1.0:
         violations.append(Violation("LOW_QS_RATIO", -1, "Question-to-statement ratio below 1.0."))
+    else:
+        coach_turns = [t for t in turns if t.get("role") == "coach"]
+        if coach_turns and not any(contains_question(t.get("text", "")) for t in coach_turns):
+            violations.append(Violation("LOW_QS_RATIO", -1, "No questions across the session."))
 
     # Principle IV — commitment count on a completed session.
     # With commitment (expect_commitment): exactly one. "Just a chat" close: exactly zero.

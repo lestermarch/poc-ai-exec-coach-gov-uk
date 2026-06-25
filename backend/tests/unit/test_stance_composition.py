@@ -28,6 +28,15 @@ def test_base_rules_invariant_across_all_stances():
         assert BASE_MARKER in prompt, f"base rules missing for {stance}"
 
 
+def test_coaching_arc_layer_present_for_all_stances():
+    # The Reflect -> Co-create -> Recommend arc (constitution v1.2.0) applies to every stance.
+    for stance in Stance:
+        prompt = compose_system_prompt(stance, Mood.BALANCED, week_profile=PROFILE)
+        assert "COACHING ARC" in prompt, f"arc layer missing for {stance}"
+        assert "CO-CREATE" in prompt
+        assert "EXPLORE" in prompt and "ACT" in prompt
+
+
 def test_stance_layer_present():
     assert "STRATEGIST" in compose_system_prompt(Stance.STRATEGIST, Mood.BALANCED)
     assert "LISTENER" in compose_system_prompt(Stance.LISTENER, Mood.BALANCED)

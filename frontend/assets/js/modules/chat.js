@@ -177,6 +177,22 @@ export function initChat() {
   let themeTimer = null;
   let themeFetching = false;
 
+  // Coaching-arc phase ("Where we are"): Exploring / Focusing / Ready to act. Best-effort signal
+  // from the same insight fetch; only re-rendered when it changes (avoids re-announcing).
+  const PHASE_LABELS = { explore: 'Exploring', focus: 'Focusing', act: 'Ready to act' };
+  let lastPhase = null;
+
+  function updatePhase(phase) {
+    const panel = document.getElementById('phase-panel');
+    const chip = document.getElementById('phase-chip');
+    if (!panel || !chip) return;
+    const label = PHASE_LABELS[phase];
+    if (!label || phase === lastPhase) return;
+    lastPhase = phase;
+    chip.textContent = label;
+    if (panel.hasAttribute('hidden')) panel.removeAttribute('hidden');
+  }
+
   // Coalesce theme refreshes: only one pending timer and one in-flight request
   // at a time, so rapid turns do not trigger several concurrent extractions.
   function scheduleThemeRefresh() {
@@ -195,6 +211,7 @@ export function initChat() {
       if (!res.ok) return;
       const data = await res.json();
       if (data.themes?.length) updateThemes(data.themes);
+      if (data.phase) updatePhase(data.phase);
     } catch (err) {
       // Themes are an enhancement; silently ignore transient failures.
     } finally {

@@ -21,6 +21,9 @@
 
     <h1 class="govuk-heading-l">Your coaching session</h1>
 
+    {# One coach, two modalities — switch between text chat and a voice call. #}
+    {% include "partials/mode-toggle.njk" %}
+
     {# ── Pre-chat context ──────────────────────────────────────────── #}
 
     {% if followup and not commitment and not sessionEnded %}
@@ -191,6 +194,10 @@
       </div>
     </form>
 
+    <p class="govuk-body">
+      Prefer to talk it through? <a class="govuk-link" href="/voice">Switch to a voice call</a>.
+    </p>
+
   </div>{# /govuk-grid-column-two-thirds #}
 
   {#
@@ -212,11 +219,18 @@
         Showing up as: <strong>{{ stanceLabel }}</strong><br>
         Week feeling: <strong>{{ mood }}</strong>
       </p>
+
+      {#
+        "Where we are" — the coaching-arc phase (Exploring / Focusing / Ready to act).
+        Best-effort signal from the backend; updated by chat.js after each turn. Hidden until the
+        first read. aria-live polite so a screen reader hears the shift without stealing focus.
+      #}
+      <p class="govuk-body-s app-phase" id="phase-panel" hidden aria-live="polite">
+        Where we are: <strong class="govuk-tag govuk-tag--grey app-phase__chip" id="phase-chip"></strong>
+      </p>
+
       <p class="govuk-body-s">
         <a class="govuk-link" href="/dashboard">Explore your week</a>
-      </p>
-      <p class="govuk-body-s">
-        <a class="govuk-link" href="/voice">Practise a conversation out loud</a>
       </p>
 
       {% if followup and not commitment and not sessionEnded %}

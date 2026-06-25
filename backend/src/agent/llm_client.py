@@ -46,10 +46,15 @@ class EchoLLMClient(LLMClient):
     def complete(self, system_prompt: str, messages: list[dict], *, conversation_id: str | None) -> str:
         if self._reply is not None:
             return self._reply
-        if "WRAP-UP" in system_prompt:
+        # Match the colon-suffixed meta-prompt markers exactly, so prose that merely mentions a
+        # word (e.g. "which PHASE the conversation is in" in the coaching arc) is not misread as a
+        # meta-query and still gets the normal coaching reply.
+        if "WRAP-UP:" in system_prompt:
             return "Decline one recurring meeting this week and protect that hour for focus."
-        if "SUMMARISE" in system_prompt:
+        if "SUMMARISE:" in system_prompt:
             return "You reflected on a demanding, meeting-heavy week and where to protect time to think."
-        if "THEMES" in system_prompt:
+        if "THEMES:" in system_prompt:
             return "Workload\nFocus time\nBoundaries"
+        if "PHASE:" in system_prompt:
+            return "focus"
         return "Thanks for sharing that. What feels most important to you about it right now?"
