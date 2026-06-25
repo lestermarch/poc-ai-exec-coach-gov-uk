@@ -194,3 +194,36 @@
 .app-transcript__item--coach {
   border-left-color: govuk-colour("blue");
 }
+
+// -- Mode toggle (text chat / voice call) ------------------------------------
+.app-mode-toggle {
+  display: inline-flex;
+  border: 1px solid $govuk-border-colour;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: govuk-spacing(4);
+}
+
+.app-mode-toggle__option {
+  display: inline-block;
+  padding: govuk-spacing(1) govuk-spacing(3);
+  font-family: $govuk-font-family;
+  font-size: 1rem;
+  line-height: 1.5;
+  text-decoration: none;
+
+  & + & {
+    border-left: 1px solid $govuk-border-colour;
+  }
+}
+
+.app-mode-toggle__option--current {
+  background-color: govuk-colour("blue");
+  color: govuk-colour("white");
+  font-weight: bold;
+}
+
+// -- Coaching-arc phase chip ("Where we are") --------------------------------
+.app-phase__chip {
+  display: inline-block;
+}

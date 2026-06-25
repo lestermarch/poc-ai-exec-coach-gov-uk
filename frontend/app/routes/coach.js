@@ -53,6 +53,7 @@ router.get('/', async (req, res, next) => {
 
     res.render('coach.njk', {
       currentPage: 'coach',
+      mode: 'text',
       stance: req.session.stance,
       mood: req.session.mood,
       messages,
@@ -127,7 +128,7 @@ router.get('/themes', async (req, res, next) => {
   if (!req.session.sessionId) return res.status(409).json({ error: 'no session' });
   try {
     const data = await api.getSessionThemes(req.session.sessionId);
-    res.json({ themes: data.themes || [] });
+    res.json({ themes: data.themes || [], phase: data.phase || null });
   } catch (err) {
     next(err);
   }

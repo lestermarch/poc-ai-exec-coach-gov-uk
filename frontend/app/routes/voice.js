@@ -6,7 +6,8 @@ const router = Router();
 
 router.get('/', (req, res) => {
   if (!req.session.stance) return res.redirect('/');
-  res.render('voice.njk', { currentPage: 'voice' });
+  // One coach: the voice page lives under the "Coach" nav item, in voice mode.
+  res.render('voice.njk', { currentPage: 'coach', mode: 'voice' });
 });
 
 // Proxy the Voice Live session PLAN. We forward only what the browser needs to open the WebSocket;
@@ -19,7 +20,7 @@ router.post('/plan', async (req, res, next) => {
       stance: req.session.stance,
       mood: req.session.mood,
       counterpart: req.body.counterpart || 'a challenging but fair senior stakeholder',
-      objective: req.body.objective || 'Practise opening the conversation and handling pushback.',
+      objective: req.body.objective || 'Opening the conversation and handling pushback.',
     });
     // Forward connection essentials only; keep the system prompt server-side.
     res.json({

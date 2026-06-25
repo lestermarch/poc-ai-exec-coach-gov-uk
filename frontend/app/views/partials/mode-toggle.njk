@@ -1,0 +1,16 @@
+{#
+  Mode toggle — one coach, two modalities (text chat vs voice call). Rendered on both /coach and
+  /voice. The current mode is a plain span with aria-current="page" (you are already there); the
+  other mode is a link. No JavaScript required — switching is a normal navigation.
+  Expects `mode` to be "text" or "voice".
+#}
+<nav class="app-mode-toggle" aria-label="How you want to talk to your coach">
+  <span class="govuk-visually-hidden">Coaching mode:</span>
+  {% if mode == "voice" %}
+    <a class="app-mode-toggle__option" href="/coach">Text chat</a>
+    <span class="app-mode-toggle__option app-mode-toggle__option--current" aria-current="page">Voice call</span>
+  {% else %}
+    <span class="app-mode-toggle__option app-mode-toggle__option--current" aria-current="page">Text chat</span>
+    <a class="app-mode-toggle__option" href="/voice">Voice call</a>
+  {% endif %}
+</nav>
