@@ -11,20 +11,23 @@ import sys
 import requests
 import websockets
 
+BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:3000"
+WS_BASE = BASE.replace("http", "ws", 1)
+
 
 def make_session() -> str:
     s = requests.Session()
-    s.post("http://localhost:3000/", data={"stance": "challenge"}, allow_redirects=True)
-    s.post("http://localhost:3000/check-in", data={"mood": "overloaded"}, allow_redirects=True)
+    s.post(f"{BASE}/", data={"stance": "challenge"}, allow_redirects=True)
+    s.post(f"{BASE}/check-in", data={"mood": "overloaded"}, allow_redirects=True)
     return "; ".join(f"{c.name}={c.value}" for c in s.cookies)
 
 
 async def main() -> int:
     cookie = make_session()
-    if "connect.sid" not in cookie and "=" not in cookie:
+    if "=" not in cookie:
         print("no session cookie")
         return 5
-    uri = "ws://localhost:3000/voice/stream"
+    uri = f"{WS_BASE}/voice/stream"
     async with websockets.connect(uri, additional_headers={"Cookie": cookie}, max_size=None) as ws:
         await ws.send(json.dumps({"type": "start", "counterpart": "a sceptical SRO"}))
         try:
