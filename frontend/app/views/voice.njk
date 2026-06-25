@@ -3,38 +3,66 @@
 
 {% from "govuk/components/button/macro.njk" import govukButton %}
 {% from "govuk/components/input/macro.njk" import govukInput %}
+{% from "govuk/components/inset-text/macro.njk" import govukInsetText %}
 
 {% block content %}
 <div class="govuk-grid-row">
   <div class="govuk-grid-column-two-thirds">
 
-    <h1 class="govuk-heading-l">Conversation practice</h1>
+    <h1 class="govuk-heading-l">Practise out loud</h1>
     <p class="govuk-body">
-      Practise a real conversation out loud. The coach plays the other person, then steps back to
-      help you reflect. You can stop at any time.
+      Rehearse a real conversation by talking to the coach. It plays the other person, then steps
+      back to help you reflect. Speak naturally — you can interrupt, and you can stop at any time.
     </p>
 
-    <div class="govuk-form-group">
-      {{ govukInput({
-        label: { text: "Who are you practising with?", classes: "govuk-label--s" },
-        id: "counterpart",
-        name: "counterpart",
-        hint: { text: "For example: a sceptical senior stakeholder." },
-        value: "a sceptical senior stakeholder"
-      }) }}
-    </div>
+    {{ govukInsetText({
+      text: "Your microphone is used only for this live call. Audio is streamed to the coaching
+        service to power the conversation and is not stored by this proof of concept."
+    }) }}
+
+    {{ govukInput({
+      label: { text: "Who are you practising with?", classes: "govuk-label--s" },
+      id: "counterpart",
+      name: "counterpart",
+      hint: { text: "For example: a sceptical senior stakeholder." },
+      value: "a sceptical senior stakeholder"
+    }) }}
+
+    {{ govukInput({
+      label: { text: "What do you want to practise? (optional)", classes: "govuk-label--s" },
+      id: "objective",
+      name: "objective",
+      hint: { text: "For example: opening the conversation and handling pushback on cost." },
+      value: "Practise opening the conversation and handling pushback."
+    }) }}
 
     <div id="voice-status" class="govuk-inset-text" role="status" aria-live="polite" aria-atomic="true">
       Ready to start.
     </div>
 
-    {{ govukButton({ text: "Start voice session", attributes: { type: "button", id: "btn-start-call" } }) }}
-    {{ govukButton({ text: "End voice session", classes: "govuk-button--warning", attributes: { type: "button", id: "btn-end-call", hidden: "hidden", "aria-hidden": "true" } }) }}
+    <div class="govuk-button-group">
+      {{ govukButton({ text: "Start voice call", attributes: { type: "button", id: "btn-start-call" } }) }}
+      {{ govukButton({
+        text: "Move to coach debrief",
+        classes: "govuk-button--secondary",
+        attributes: { type: "button", id: "btn-debrief", hidden: "hidden", "aria-hidden": "true" }
+      }) }}
+      {{ govukButton({
+        text: "End call",
+        classes: "govuk-button--warning",
+        attributes: { type: "button", id: "btn-end-call", hidden: "hidden", "aria-hidden": "true" }
+      }) }}
+    </div>
 
     <section aria-label="Live transcript">
       <h2 class="govuk-heading-s" id="transcript-heading">Transcript</h2>
-      <ol id="voice-transcript" role="log" aria-labelledby="transcript-heading" class="govuk-list app-transcript__list"></ol>
+      <ol id="voice-transcript" role="log" aria-labelledby="transcript-heading"
+          class="govuk-list app-transcript__list"></ol>
     </section>
+
+    <p class="govuk-body">
+      Prefer to type? <a class="govuk-link" href="/coach">Coach by text chat</a> instead.
+    </p>
 
     <noscript>
       <p class="govuk-body">Voice practice needs JavaScript. You can still coach by

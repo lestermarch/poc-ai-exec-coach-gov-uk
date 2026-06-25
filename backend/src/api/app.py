@@ -10,10 +10,11 @@ There is ONE coaching agent behind all endpoints (Constitution Principle V).
 
 from __future__ import annotations
 
+import asyncio
 import os
 import uuid
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel
 
 from agent.coach_agent import SessionNotFound, get_coach_agent
@@ -189,7 +190,78 @@ def create_app() -> FastAPI:
             "config": voice_session_config(instructions),
         }
 
+    @app.websocket("/api/voice/stream")
+    async def voice_stream(ws: WebSocket) -> None:
+        """Live Voice Live bridge. First frame is the session config; the rest is the audio stream.
+
+        The frontend relays this from the browser (the backend is internal-only). The coaching
+        system prompt is composed server-side here and never sent to the client.
+        """
+        from voice.bridge import voice_bridge
+        from voice.voice_live import RolePlaySpec
+
+        await ws.accept()
+        try:
+            cfg = await ws.receive_json()
+        except (WebSocketDisconnect, Exception):
+            await _safe_close(ws)
+            return
+
+        try:
+            stance = Stance(cfg.get("stance", "mentor"))
+            mood = Mood(cfg.get("mood", "balanced"))
+        except ValueError:
+            await ws.send_json({"type": "error", "message": "invalid stance/mood"})
+            await _safe_close(ws)
+            return
+
+        roleplay = RolePlaySpec(
+            counterpart=cfg.get("counterpart") or "a challenging but fair senior stakeholder",
+            objective=cfg.get("objective")
+            or "Practise opening the conversation and handling pushback.",
+        )
+
+        # Serialize sends: two bridge tasks may emit concurrently and Starlette WS sends must not race.
+        send_lock = asyncio.Lock()
+
+        async def send(obj: dict) -> None:
+            async with send_lock:
+                await ws.send_json(obj)
+
+        async def receive() -> dict | None:
+            try:
+                return await ws.receive_json()
+            except (WebSocketDisconnect, Exception):
+                return None
+
+        try:
+            await voice_bridge(
+                send=send,
+                receive=receive,
+                provider=agent.provider,
+                user_id=current_user().user_id,
+                stance=stance,
+                mood=mood,
+                roleplay=roleplay,
+            )
+        except WebSocketDisconnect:
+            pass
+        except Exception as exc:  # never leak a stack trace to the socket
+            try:
+                await send({"type": "error", "message": f"voice bridge error: {exc}"})
+            except Exception:
+                pass
+        finally:
+            await _safe_close(ws)
+
     return app
+
+
+async def _safe_close(ws: WebSocket) -> None:
+    try:
+        await ws.close()
+    except Exception:
+        pass
 
 
 app = create_app()

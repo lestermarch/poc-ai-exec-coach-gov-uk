@@ -4,10 +4,11 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-# Install the backend with Foundry + data extras (azure-ai-projects, azure-cosmos, azure-identity).
+# Install the backend with Foundry + data + voice extras (azure-ai-projects, azure-cosmos,
+# azure-identity, azure-ai-voicelive). uvicorn[standard] pulls websockets for the Voice Live bridge.
 COPY pyproject.toml ./
 COPY src ./src
-RUN pip install --no-cache-dir ".[foundry,data]" uvicorn
+RUN pip install --no-cache-dir ".[foundry,data,voice]" "uvicorn[standard]"
 
 EXPOSE 8000
 

@@ -5,6 +5,7 @@ import { fileURLToPath } from 'url';
 import { dirname, resolve } from 'path';
 
 import { config } from './config.js';
+import { attachVoiceRelay } from './voice-relay.js';
 import indexRoutes from './routes/index.js';
 import checkInRoutes from './routes/check-in.js';
 import coachRoutes from './routes/coach.js';
@@ -38,14 +39,13 @@ app.use('/public', express.static(resolve(projectRoot, 'public')));
 // --- Body parsing + server-side session (functional cookie; no cookie banner needed) ---
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
-app.use(
-  session({
-    secret: config.sessionSecret,
-    resave: false,
-    saveUninitialized: true,
-    cookie: { httpOnly: true, sameSite: 'lax' },
-  })
-);
+const sessionParser = session({
+  secret: config.sessionSecret,
+  resave: false,
+  saveUninitialized: true,
+  cookie: { httpOnly: true, sameSite: 'lax' },
+});
+app.use(sessionParser);
 
 // Make common template vars available.
 app.use((req, res, next) => {
@@ -76,9 +76,12 @@ app.use((err, req, res, next) => {
   });
 });
 
-app.listen(config.port, () => {
+const server = app.listen(config.port, () => {
   // eslint-disable-next-line no-console
   console.log(`Executive Coaching frontend on http://localhost:${config.port}`);
 });
+
+// Attach the Voice Live WebSocket relay to the same HTTP server (path: /voice/stream).
+attachVoiceRelay(server, sessionParser);
 
 export default app;
