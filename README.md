@@ -57,18 +57,84 @@ targeting the **GitHub Copilot** agent.
   Foundry gpt-4o).
 - **Core behaviour (001)** — Work-IQ provider boundary, stance/mood/voice prompt composition,
   per-user memory, and the transcript quality-eval harness, with an offline `EchoLLMClient` fallback.
-
-**54 offline tests pass; live agent + Voice Live verified; the web app is deployed and reachable on
-a public URL, serving live coaching.** See `specs/00{1,2,3,4,5}-*/`.
-
 - **Persistent memory (006)** — durable per-user memory in **Azure Cosmos DB** (serverless, keyless):
   sessions persist with **summaries**, **commitments** are tracked across sessions with status, the
   coach **follows up open commitments**, and a GDS UI lets you navigate **past sessions** and your
-  **commitments** (surfaced on the dashboard too). Verified durable across restart, live, and
-  deployed. 57 offline tests pass.
+  **commitments** (surfaced on the dashboard too). Verified durable across restart, live, and deployed.
+- **Voice call (007)** — a real in-browser **voice call** to the coach for the role-play →
+  conversation-prep flow. Keyless relay (`Browser ⇄ Express WS ⇄ FastAPI WS ⇄ Azure Voice Live`,
+  managed identity), UK English voice, server-VAD turn-taking, barge-in, and a live transcript. The
+  agent opens the role-play in character and drops back into coach to debrief.
+
+**64 offline tests pass; the live agent, persistent memory, and Voice Live call are all verified and
+deployed to Azure.** See `specs/00{1..7}-*/`.
+
+## Getting started (local, offline)
+
+No cloud is required to run the app locally — the backend falls back to a deterministic
+`EchoLLMClient` and an in-memory store when the Foundry/Cosmos environment variables are unset.
+
+```bash
+# Backend (FastAPI) — http://localhost:8000
+cd backend
+python -m pip install -e ".[dev]"
+python -m pytest                       # offline test suite
+python -m uvicorn api.app:app --app-dir src --port 8000
+
+# Frontend (Express + GOV.UK Design System) — http://localhost:3000
+cd frontend
+npm install
+npm run build
+API_BASE_URL=http://localhost:8000 npm start
+```
+
+To run against Microsoft Foundry, copy `.env.example` to `.env` and fill in the Foundry/Voice Live
+endpoints; the app authenticates with a managed identity (or your `az login`) — **no keys**.
+
+## Deploy to Azure
+
+Infrastructure is hand-authored Bicep (keyless throughout). See `infra/README.md` for the Foundry
+platform and `specs/005-azure-hosting/quickstart.md` for the Azure Container Apps deployment.
+
+## Repository layout
+
+| Path | What |
+| --- | --- |
+| `backend/` | FastAPI BFF + the single coaching agent, Work-IQ provider, Voice Live bridge, eval harness |
+| `frontend/` | GOV.UK Design System web app (Express + Nunjucks + `govuk-frontend`) |
+| `infra/` | Keyless Bicep (Foundry account/project/models, identity, RBAC, Cosmos, Container Apps) |
+| `specs/` | Spec-driven artifacts per feature (spec, plan, tasks, research) |
+| `docs/` | Design doc and demo/eval prompt library (`docs/demo/`) |
+| `.specify/` | spec-kit constitution, templates, and command prompts |
 
 ## Constraints
 
 Public-sector / UK government department context. **No real Work-IQ data** is
 used in the demo; tenant and data-handling restrictions apply (see the design
 doc and constitution).
+
+## Disclaimer
+
+This is a **proof of concept** for demonstration and evaluation only. It is **not** a production
+service, has **no authentication** (a single demo user), and uses **mocked** workplace data. Do not
+connect real personal or workplace data, and do not use it to make real decisions about individuals.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). This project has adopted the
+[Microsoft Open Source Code of Conduct](CODE_OF_CONDUCT.md). To report a security issue, see
+[SECURITY.md](SECURITY.md).
+
+## License
+
+Licensed under the [MIT License](LICENSE).
+
+## Trademarks
+
+This project may contain trademarks or logos for projects, products, or services. Authorized use of
+Microsoft trademarks or logos is subject to and must follow
+[Microsoft's Trademark & Brand Guidelines](https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks/usage/general).
+Use of Microsoft trademarks or logos in modified versions of this project must not cause confusion or
+imply Microsoft sponsorship. Any use of third-party trademarks or logos is subject to those
+third-parties' policies. "GOV.UK" and the GOV.UK Design System are © Crown copyright and used under
+the terms of their respective licences.

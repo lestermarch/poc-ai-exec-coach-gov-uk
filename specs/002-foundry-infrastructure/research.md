@@ -65,9 +65,8 @@ subscription: key-listing incompatible with enforced keyless — see above; stil
 subscription that permits local auth); AVM **res** module `avm/res/cognitive-services/
 account:0.15.0` alone (doesn't provision `accounts/projects` — bicep-registry-modules #5319).
 
-> **Live deployment (verified 2026-06-24, sub ME-MngEnvMCAP580954-lestermarch-1)**: account
-> `aiexeccoachyeppgw` (`disableLocalAuth: true`), project `execcoach-proj`, gpt-4o — all
-> `Succeeded`; user-assigned identity granted data-plane + Cognitive Services User roles.
+> **Live deployment (verified)**: a Foundry account (`disableLocalAuth: true`), project, and gpt-4o
+> — all `Succeeded`; user-assigned identity granted data-plane + Cognitive Services User roles.
 
 > Citations: `Azure/bicep-registry-modules:avm/ptn/ai-ml/ai-foundry/main.bicep` (v0.7);
 > `microsoft-foundry/foundry-samples:.../40-basic-agent-setup/main.bicep`,

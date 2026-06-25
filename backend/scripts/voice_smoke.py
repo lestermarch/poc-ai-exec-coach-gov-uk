@@ -13,7 +13,10 @@ import sys
 
 
 async def main() -> int:
-    endpoint = os.environ.get("FOUNDRY_VOICE_LIVE_ENDPOINT", "https://aiexeccoachyeppgw.services.ai.azure.com/")
+    endpoint = os.environ.get("FOUNDRY_VOICE_LIVE_ENDPOINT")
+    if not endpoint:
+        print("Set FOUNDRY_VOICE_LIVE_ENDPOINT (the Foundry account-root URL).", file=sys.stderr)
+        return 2
     model = os.environ.get("FOUNDRY_VOICE_MODEL", "gpt-realtime")
 
     from azure.identity.aio import DefaultAzureCredential

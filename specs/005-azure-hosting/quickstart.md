@@ -33,8 +33,11 @@ az acr build --registry $ACR --image exec-coach-frontend:latest --file frontend/
 
 ```bash
 LOGIN=$(az acr show -n $ACR --query loginServer -o tsv)
-PROJ=https://aiexeccoachyeppgw.services.ai.azure.com/api/projects/execcoach-proj
-VOICE=https://aiexeccoachyeppgw.services.ai.azure.com/
+# Foundry account + project from the platform (002) deployment outputs:
+ACCOUNT=<your-foundry-account>
+PROJECT=<your-foundry-project>
+PROJ=https://$ACCOUNT.services.ai.azure.com/api/projects/$PROJECT
+VOICE=https://$ACCOUNT.services.ai.azure.com/
 
 az deployment group create -g $RG -n execcoach-hosting -f infra/hosting.bicep -p \
   appIdentityName=id-execcoach \

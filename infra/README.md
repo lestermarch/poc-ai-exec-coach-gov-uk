@@ -38,9 +38,9 @@ subscription that permits local auth, the AVM pattern module remains a good choi
 
 ## Verified live deployment
 
-Deployed and verified 2026-06-24 to subscription `ME-MngEnvMCAP580954-lestermarch-1`
-(`rg-execcoach-poc`, Sweden Central): account `aiexeccoachyeppgw` (`disableLocalAuth: true`),
-project `execcoach-proj`, gpt-4o — all `Succeeded`; identity granted the data-plane +
+Deployed and verified to a Microsoft Foundry subscription
+(`rg-execcoach-poc`, Sweden Central): a Foundry account (`disableLocalAuth: true`),
+project, gpt-4o — all `Succeeded`; identity granted the data-plane +
 `Cognitive Services User` roles.
 
 ## Verify (no deployment)

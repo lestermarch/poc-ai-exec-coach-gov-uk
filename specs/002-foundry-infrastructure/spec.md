@@ -229,5 +229,5 @@ rejects it; toggle the private-networking parameter and confirm the template sti
   `003` owns per-user threads/memory).
 - Microsoft Agent Framework (`agent-framework`) and the Foundry per-user-thread pattern are the
   runtime approach (research.md D1); the agent definition itself is feature `003`.
-- Live deployment was performed and verified in subscription `ME-MngEnvMCAP580954-lestermarch-1`
+- Live deployment was performed and verified in a Microsoft Foundry subscription
   (Sweden Central): account + project + gpt-4o + gpt-realtime all `Succeeded`, keyless.
