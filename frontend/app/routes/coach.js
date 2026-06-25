@@ -59,7 +59,12 @@ router.get('/', async (req, res, next) => {
       followup: req.session.followup,
       openingFromHook,
       commitment: req.session.commitment || null,
+      sessionEnded: req.session.sessionEnded || false,
     });
+
+    // One-time confirmation: clear so it does not reappear on the next reload.
+    req.session.commitment = null;
+    req.session.sessionEnded = false;
   } catch (err) {
     next(err);
   }
@@ -116,17 +121,41 @@ router.post('/turn', async (req, res, next) => {
   }
 });
 
-// End the session -> capture and show the commitment.
+// Emerging themes for the live session — fetched separately by chat.js so the
+// turn response stays fast. Returns up to 4 short theme phrases.
+router.get('/themes', async (req, res, next) => {
+  if (!req.session.sessionId) return res.status(409).json({ error: 'no session' });
+  try {
+    const data = await api.getSessionThemes(req.session.sessionId);
+    res.json({ themes: data.themes || [] });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// End the session. Two affordances post here:
+//   end_action = "with_commitment"    -> capture and show a commitment (default)
+//   end_action = "without_commitment" -> just close; no commitment is created
 router.post('/end', async (req, res, next) => {
   if (!ensureSession(req, res)) return;
   try {
+    const captureCommitment = req.body.end_action !== 'without_commitment';
     const result = await api.endSession({
       userId: config.demoUserId,
       sessionId: req.session.sessionId,
       stance: req.session.stance,
       mood: req.session.mood,
+      captureCommitment,
     });
-    req.session.commitment = result.commitment;
+    // Carry a one-time confirmation through the redirect, then clear the live
+    // conversation so the next /coach visit starts a fresh session.
+    req.session.commitment = result.captured_commitment ? result.commitment : null;
+    req.session.sessionEnded = true;
+    req.session.sessionId = null;
+    req.session.messages = null;
+    req.session.followup = null;
+    req.session.hookConsumed = false;
+    req.session.suggestedShift = null;
     res.redirect('/coach');
   } catch (err) {
     next(err);

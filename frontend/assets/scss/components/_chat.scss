@@ -1,24 +1,89 @@
 @use "govuk-frontend/dist/govuk" as *;
 
-.app-chat__messages {
-  list-style: none;
-  padding: govuk-spacing(3);
-  margin: 0 0 govuk-spacing(4);
-  min-height: 12rem;
-  max-height: 60vh;
-  overflow-y: auto;
+// ── Chat panel: flex column wrapper ───────────────────────────────────────────
+//
+// On mobile: height is unconstrained; the <ol> uses max-height so it scrolls,
+// and the form sits naturally below it in the document flow.
+//
+// At the desktop breakpoint: the panel is height-constrained so the textarea
+// is always visible without the user scrolling the page.
+//
+// 65dvh: dvh = dynamic viewport height, accounts for collapsible mobile browser
+// chrome (address bar). Supported in all current browsers. vh fallback for
+// older engines. min-height: 24rem prevents the panel collapsing to unusably
+// small at high zoom levels (supports WCAG 1.4.4 Resize Text and 1.4.10 Reflow).
+//
+// No overflow set on .app-chat-panel itself — it defaults to "visible" —
+// so focus rings on child elements (the <ol> tabindex="0", the textarea) are
+// never clipped by this container (supports WCAG 2.4.11 Focus Not Obscured).
+.app-chat-panel {
+  display: flex;
+  flex-direction: column;
   border: 1px solid $govuk-border-colour;
+  margin-bottom: govuk-spacing(4);
+
+  @include govuk-media-query($from: desktop) {
+    height: 65vh; // fallback
+    height: 65dvh; // preferred: dynamic viewport height
+    min-height: 24rem;
+  }
 }
 
+// ── Message log ───────────────────────────────────────────────────────────────
+//
+// flex: 1 1 auto — fills available space in the flex column.
+// min-height: 0  — CRITICAL: without this, a flex child will not shrink below
+//                  its intrinsic content height, so overflow-y never engages.
+// overflow-y: auto, NOT hidden — "hidden" clips the GDS focus ring (box-shadow
+//                  based) on any focused child element. "auto" clips at the
+//                  element boundary but the scroll bar appears. If you ever add
+//                  focusable content inside messages (links, etc.), add
+//                  padding >= 9px inside this element to give the focus ring room.
+// tabindex="0"  is set on the <ol> in the template, not here — this note is a
+//                  reminder that the :focus style below is intentional.
+.app-chat__messages {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: govuk-spacing(3);
+  margin: 0;
+  list-style: none;
+
+  // Mobile / no-JS fallback: constrain via max-height when the flex parent
+  // is not height-constrained (mobile breakpoint, see .app-chat-panel above).
+  max-height: 60vh;
+  max-height: 60dvh;
+
+  @include govuk-media-query($from: desktop) {
+    max-height: none; // flex parent controls height at desktop+
+  }
+
+  // The <ol> itself has tabindex="0" for keyboard scrollability (WCAG 2.1.1).
+  // GDS focus styles apply automatically via govuk-frontend's global :focus
+  // rules. Do NOT add outline: none here. The ring renders in the parent
+  // (.app-chat-panel, overflow: visible) so it is not clipped.
+  &:focus {
+    // No overrides — GDS default focus styles are correct and compliant.
+    // outline-offset: 0 keeps the ring tight against the panel border.
+    outline-offset: 0;
+  }
+}
+
+// ── Message items ─────────────────────────────────────────────────────────────
 .app-chat__message {
   margin-bottom: govuk-spacing(3);
+
+  &:last-child {
+    margin-bottom: 0;
+  }
 
   p {
     margin: 0;
   }
 }
 
-// Coach vs user differentiated by border + alignment + a visually-hidden label — never colour alone.
+// Coach vs user differentiated by border + alignment + visually-hidden label.
+// NEVER colour alone — WCAG 1.4.1 Use of Colour.
 .app-chat__message--coach {
   background-color: govuk-colour("light-grey");
   border-left: govuk-spacing(1) solid govuk-colour("blue");
@@ -31,10 +96,86 @@
   padding: govuk-spacing(2) govuk-spacing(3);
 }
 
+// ── Example prompts strip ─────────────────────────────────────────────────────
+// flex: 0 0 auto — does not grow or shrink; always its natural height.
+// border-top visually separates it from the message log above.
 .app-chat__prompts {
-  margin-bottom: govuk-spacing(4);
+  flex: 0 0 auto;
+  padding: govuk-spacing(2) govuk-spacing(3);
+  border-top: 1px solid $govuk-border-colour;
 
-  .govuk-list li {
-    margin-bottom: govuk-spacing(1);
+  .govuk-list {
+    margin-bottom: 0;
+
+    li {
+      margin-bottom: govuk-spacing(1);
+
+      &:last-child {
+        margin-bottom: 0;
+      }
+    }
+  }
+
+  // Prompt buttons: smaller visual weight than primary actions.
+  // They already use govuk-button--secondary; reduce bottom margin so they
+  // pack tightly inside the prompt strip.
+  .app-chat__prompt-btn {
+    margin-bottom: 0;
+  }
+}
+
+// ── Input area ────────────────────────────────────────────────────────────────
+// flex: 0 0 auto — anchored at the bottom of the flex column.
+// Always visible in the viewport on desktop (no page scroll needed to reach it).
+// On mobile it sits below the log in normal document flow.
+.app-chat__input-area {
+  flex: 0 0 auto;
+  padding: govuk-spacing(3);
+  border-top: 1px solid $govuk-border-colour;
+  background-color: govuk-colour("white");
+
+  .govuk-form-group {
+    margin-bottom: govuk-spacing(2);
+  }
+
+  // Send button: no bottom margin — it sits flush in the input area container.
+  .govuk-button {
+    margin-bottom: 0;
+  }
+}
+
+// ── Session context panel (right column / <aside>) ────────────────────────────
+//
+// position: sticky at desktop keeps the panel in view as the main column
+// (which may be taller than the viewport if the flex panel is constrained)
+// scrolls past. top: govuk-spacing(4) clears the phase banner + service nav.
+//
+// WCAG 2.4.11 Focus Not Obscured: the sticky panel is in the right column;
+// focusable elements in the left column cannot be obscured by it. At the
+// zoom level where columns would overlap, the layout has already reflowed
+// to a single column (the GDS grid collapses at the desktop breakpoint).
+.app-session-panel {
+  @include govuk-media-query($from: desktop) {
+    position: sticky;
+    top: govuk-spacing(4);
+  }
+}
+
+// ── Emerging themes list ──────────────────────────────────────────────────────
+//
+// Flexbox row with wrapping so tags flow naturally across multiple lines.
+// gap: govuk-spacing(1) gives consistent spacing between tags without margin
+// gymnastics on the <li> elements.
+// Overrides govuk-list default margins on <li> — the flex gap handles spacing.
+.app-themes__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: govuk-spacing(1);
+  margin-top: govuk-spacing(1);
+  margin-bottom: 0;
+  padding: 0;
+
+  li {
+    margin: 0; // override govuk-list li bottom margin
   }
 }

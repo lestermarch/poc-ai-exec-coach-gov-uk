@@ -39,10 +39,16 @@ export const api = {
       },
     }),
 
-  endSession: ({ userId, sessionId, stance, mood }) =>
+  endSession: ({ userId, sessionId, stance, mood, captureCommitment = true }) =>
     call('/api/session/end', {
       method: 'POST',
-      body: { user_id: userId, session_id: sessionId, stance, mood },
+      body: {
+        user_id: userId,
+        session_id: sessionId,
+        stance,
+        mood,
+        capture_commitment: captureCommitment,
+      },
     }),
 
   resetSession: (userId) =>
@@ -51,6 +57,9 @@ export const api = {
   listSessions: () => call('/api/sessions'),
 
   getSession: (sessionId) => call(`/api/sessions/${encodeURIComponent(sessionId)}`),
+
+  getSessionThemes: (sessionId) =>
+    call(`/api/sessions/${encodeURIComponent(sessionId)}/themes`),
 
   listActions: () => call('/api/actions'),
 

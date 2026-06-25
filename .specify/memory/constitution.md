@@ -2,8 +2,12 @@
 
 <!--
 SYNC IMPACT REPORT
-- Version change: (template) → 1.0.0
-- Rationale: Initial ratification of the project constitution from product context.
+- Version change: 1.0.0 → 1.1.0
+- Rationale: Principle IV refined — capturing a closing commitment is now an explicit user
+  choice (end with commitment / end without commitment) rather than mandatory for every
+  completed session. Keeps ownership with the user (Principle II) and matches the frontend's
+  two distinct end-session actions. No principle removed; existing follow-up behaviour
+  preserved for the commitment path.
 - Principles defined:
     I. Reflection Over Reporting
     II. Coaching Over Recommendations
@@ -73,12 +77,19 @@ The default coaching move is the question.
 
 Success is a changed behaviour, not an optimised calendar.
 
-- A **session** has an explicit close: a user-triggered "end session" action or a coach-led
-  wrap-up. The one-commitment rule and follow-up rule apply to such **completed** sessions,
-  not to sessions the user merely abandons.
-- Every completed session MUST close with **one** small, specific, user-owned commitment.
-- The agent MUST persist that commitment and MUST open the next session by following up on
-  it before introducing new topics.
+- A **session** has an explicit close. The user chooses how to close it:
+  - **End with a commitment** — the designed coaching outcome: the session closes with **one**
+    small, specific, user-owned commitment.
+  - **End without a commitment** — a deliberate escape hatch for a session the user wanted as a
+    reflective conversation only. No commitment is fabricated; none is recorded.
+  Neither path applies to sessions the user merely abandons.
+- When a commitment IS captured, it MUST be exactly **one** small, specific, user-owned
+  commitment — never several, never imposed by the agent.
+- The agent MUST persist any captured commitment and MUST open the next session by following
+  up on it before introducing new topics. A session ended without a commitment leaves no
+  follow-up obligation.
+- The coach SHOULD invite a commitment, but MUST NOT pressure the user into one; making the
+  commitment optional keeps ownership with the user (Principle II).
 - Progress MUST be framed in terms of the user's behaviour and reflection, never as
   efficiency or throughput gains.
 - Rationale: persistent memory exists precisely so that commitments are honoured across
@@ -166,4 +177,4 @@ This is built for a UK government department; the bar for data handling is high.
 - All specs, plans, and reviews MUST verify compliance with these principles; unjustified
   complexity MUST be rejected.
 
-**Version**: 1.0.0 | **Ratified**: 2026-06-24 | **Last Amended**: 2026-06-24
+**Version**: 1.1.0 | **Ratified**: 2026-06-24 | **Last Amended**: 2026-06-25

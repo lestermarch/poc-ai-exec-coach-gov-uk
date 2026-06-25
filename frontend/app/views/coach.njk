@@ -9,14 +9,27 @@
 
 {% block content %}
 <div class="govuk-grid-row">
-  <div class="govuk-grid-column-two-thirds">
+
+  {#
+    ── LEFT: main chat column ────────────────────────────────────────────
+    Full width on mobile/tablet; two-thirds on desktop.
+    DOM order: conversation first — correct for screen readers on all devices.
+    Side panel stacks below on mobile (source order), which is fine: it is
+    supplementary context, not an action the user needs before chatting.
+  #}
+  <div class="govuk-grid-column-full govuk-grid-column-two-thirds-from-desktop">
 
     <h1 class="govuk-heading-l">Your coaching session</h1>
 
-    {% if followup %}
-      {{ govukInsetText({
-        html: 'Last time you committed to: <strong>' + followup.text + '</strong>. How did it go?'
-      }) }}
+    {# ── Pre-chat context ──────────────────────────────────────────── #}
+
+    {% if followup and not commitment and not sessionEnded %}
+      {# Repeated from last session; inset-text gives it visual weight without
+         implying it is an error or warning (WCAG 1.3.3: not sensory-only).
+         Built via {% set %} so followup.text is auto-escaped (never concatenated
+         into a macro `html` option — that would bypass escaping). #}
+      {% set followupHtml %}Last time you committed to: <strong>{{ followup.text }}</strong>. How did it go?{% endset %}
+      {{ govukInsetText({ html: followupHtml }) }}
     {% endif %}
 
     {% if commitment %}
@@ -26,63 +39,224 @@
       }) }}
     {% endif %}
 
-    {# Stance-shift suggestion: surfaced, never auto-applied (WCAG 3.2.2). #}
-    <div id="stance-shift-slot" aria-live="polite">
-    {% if suggestedShift %}
-      {{ govukNotificationBanner({
-        titleText: "A different approach might help",
-        html: 'Your coach senses a shift could help. You can change how the coach shows up from the <a class="govuk-notification-banner__link" href="/">start page</a>.'
+    {% if sessionEnded and not commitment %}
+      {{ govukPanel({
+        titleText: "Session ended",
+        html: 'Your conversation has been saved. <a class="govuk-link govuk-link--inverse" href="/sessions">See your past sessions</a>.'
       }) }}
     {% endif %}
+
+    {#
+      Stance-shift notification slot.
+      aria-live="polite": surfaced at next opportunity, never mid-keystroke.
+      WCAG 3.2.2: never auto-applied — user must navigate to start page to change.
+    #}
+    <div id="stance-shift-slot" aria-live="polite">
+      {% if suggestedShift %}
+        {{ govukNotificationBanner({
+          titleText: "A different approach might help",
+          html: 'Your coach senses a shift could help. You can change how the coach shows up from the <a class="govuk-notification-banner__link" href="/">start page</a>.'
+        }) }}
+      {% endif %}
     </div>
 
-    <section aria-label="Coaching conversation">
-      <ol class="app-chat__messages" id="chat-messages" role="log" aria-live="polite" aria-atomic="false" aria-label="Conversation messages">
+    {#
+      ── Chat panel ────────────────────────────────────────────────────
+      .app-chat-panel is a flex column.
+      At desktop breakpoint it gets a constrained height (set in _chat.scss)
+      so the textarea is always visible without scrolling the page.
+      On mobile the height is unconstrained and the log uses max-height instead.
+    #}
+    <div class="app-chat-panel">
+
+      {#
+        Message log.
+        role="log": ARIA live-region role for auto-updating message streams.
+        aria-live="polite" is redundant with role="log" per spec but kept for
+        explicitness and cross-browser robustness.
+        aria-atomic="false": announce only newly appended <li>, not the full log.
+        tabindex="0": WCAG 2.1.1 — places the scroll container in the tab order
+        so keyboard-only users can scroll it with arrow/Page keys. The element's
+        accessible name ("Conversation messages") is announced on focus.
+        overflow-y: auto on this element: focus ring for the <ol> itself renders
+        in the parent (.app-chat-panel, overflow: visible) so it is not clipped.
+        No focusable children today — if you add links inside coach messages,
+        add padding equal to the GDS focus-ring width (≥ 9px) inside the <ol>
+        to prevent the ring being clipped at the scroll boundary.
+      #}
+      <ol class="app-chat__messages"
+          id="chat-messages"
+          role="log"
+          aria-live="polite"
+          aria-atomic="false"
+          aria-label="Conversation messages"
+          tabindex="0">
         {% for m in messages %}
           <li class="app-chat__message app-chat__message--{{ m.role }}">
             <p class="govuk-body">
-              <span class="govuk-visually-hidden">{% if m.role == 'coach' %}Coach said: {% else %}You said: {% endif %}</span>
+              {# Visually hidden role label: message author is NEVER conveyed
+                 by colour/position alone (WCAG 1.4.1 Use of Colour). #}
+              <span class="govuk-visually-hidden">
+                {%- if m.role == 'coach' -%}Coach said: {%- else -%}You said: {%- endif -%}
+              </span>
               {{ m.text }}
             </p>
           </li>
         {% endfor %}
       </ol>
-    </section>
 
-    {# "Coach is thinking" status for the JS-enhanced path. #}
-    <div id="chat-status" role="status" aria-live="polite" class="govuk-visually-hidden"></div>
+      {#
+        Example prompts — between the log and the input so they are
+        immediately above the textarea on all screen sizes.
+        type="button" prevents accidental form submission if wrapped in a form.
+      #}
+      <div class="app-chat__prompts">
+        <p class="govuk-body-s govuk-!-margin-bottom-1">Try asking:</p>
+        <ul class="govuk-list govuk-!-margin-bottom-0">
+          <li>{{ govukButton({ text: "What's making me feel stretched right now?",   classes: "govuk-button--secondary app-chat__prompt-btn", attributes: { type: "button", "data-prompt": "What's making me feel stretched right now?"   } }) }}</li>
+          <li>{{ govukButton({ text: "Help me prepare for a difficult conversation",  classes: "govuk-button--secondary app-chat__prompt-btn", attributes: { type: "button", "data-prompt": "Help me prepare for a difficult conversation"  } }) }}</li>
+          <li>{{ govukButton({ text: "I don't feel like I'm leading, just reacting", classes: "govuk-button--secondary app-chat__prompt-btn", attributes: { type: "button", "data-prompt": "I don't feel like I'm leading, just reacting" } }) }}</li>
+        </ul>
+      </div>
 
-    <div class="app-chat__prompts">
-      <p class="govuk-body-s">Try asking:</p>
-      <ul class="govuk-list">
-        <li>{{ govukButton({ text: "What's making me feel stretched right now?", classes: "govuk-button--secondary app-chat__prompt-btn", attributes: { type: "button", "data-prompt": "What's making me feel stretched right now?" } }) }}</li>
-        <li>{{ govukButton({ text: "Help me prepare for a difficult conversation", classes: "govuk-button--secondary app-chat__prompt-btn", attributes: { type: "button", "data-prompt": "Help me prepare for a difficult conversation" } }) }}</li>
-        <li>{{ govukButton({ text: "I don't feel like I'm leading, just reacting", classes: "govuk-button--secondary app-chat__prompt-btn", attributes: { type: "button", "data-prompt": "I don't feel like I'm leading, just reacting" } }) }}</li>
-      </ul>
-    </div>
+      {# Input area ── anchored at the bottom of the flex panel #}
+      <div class="app-chat__input-area">
 
-    <form method="post" action="/coach" id="chat-form" novalidate>
-      {{ govukTextarea({
-        name: "message",
-        id: "message",
-        label: { text: "Your message", classes: "govuk-label--s" },
-        hint: { text: "Type a message, or pick one of the suggestions above." },
-        rows: 3,
-        attributes: { autocomplete: "off", spellcheck: "true" }
-      }) }}
-      {{ govukButton({ text: "Send message", attributes: { "data-prevent-double-click": "true" } }) }}
+        {#
+          "Coach is thinking" status region.
+          role="status" is equivalent to aria-live="polite" + aria-atomic="true".
+          Visually hidden until text is set by JS.
+          Kept INSIDE the input area so it is spatially near the textarea —
+          sighted users with screen magnification see the relevant area.
+        #}
+        <div id="chat-status" role="status" aria-live="polite" class="govuk-visually-hidden"></div>
+
+        <form method="post" action="/coach" id="chat-form" novalidate>
+          {{ govukTextarea({
+            name: "message",
+            id: "message",
+            label: { text: "Your message", classes: "govuk-label--s" },
+            hint: { text: "Type a message, or choose a suggestion above." },
+            rows: 3,
+            attributes: { autocomplete: "off", spellcheck: "true" }
+          }) }}
+          {{ govukButton({
+            text: "Send message",
+            attributes: { "data-prevent-double-click": "true" }
+          }) }}
+        </form>
+
+      </div>{# /app-chat__input-area #}
+
+    </div>{# /app-chat-panel #}
+
+    {#
+      ── End-session controls ──────────────────────────────────────────
+      Placed in the left column, below the chat panel — NOT in the side panel.
+      On mobile the side panel stacks below; users should not have to scroll
+      past the entire conversation to find the end-session action.
+
+      Single form, two named submit buttons (WCAG 1.3.1 / 4.1.2).
+      Server reads req.body.end_action to route:
+        "with_commitment"    → /coach/end → capture-commitment flow
+        "without_commitment" → /coach/end → session summary only
+
+      Button hierarchy:
+        Primary   ("End session and capture a commitment"): the service's
+                  designed outcome — commitment capture.
+        Secondary ("End session"): the "just finish" escape hatch.
+      Neither action is destructive, so neither warrants govuk-button--warning.
+      The distinction is carried by text, not colour alone (WCAG 1.4.1).
+
+      govuk-button-group handles alignment and responsive stacking.
+      WCAG 2.5.8 Target Size (AA): GDS buttons are 40px tall — satisfies 24×24px.
+    #}
+    <hr class="govuk-section-break govuk-section-break--m govuk-section-break--visible">
+
+    <form method="post" action="/coach/end" id="end-session-form">
+      <div class="govuk-button-group">
+        {{ govukButton({
+          text: "End session and capture a commitment",
+          name: "end_action",
+          value: "with_commitment",
+          attributes: { "data-prevent-double-click": "true" }
+        }) }}
+        {{ govukButton({
+          text: "End session",
+          classes: "govuk-button--secondary",
+          name: "end_action",
+          value: "without_commitment",
+          attributes: { "data-prevent-double-click": "true" }
+        }) }}
+      </div>
     </form>
 
-    <form method="post" action="/coach/end">
-      {{ govukButton({ text: "End session and capture a commitment", classes: "govuk-button--secondary" }) }}
-    </form>
+  </div>{# /govuk-grid-column-two-thirds #}
 
-  </div>
+  {#
+    ── RIGHT: context panel ──────────────────────────────────────────────
+    Full width on mobile/tablet (stacks below left column — correct DOM order).
+    One-third on desktop.
+    <aside> = complementary landmark; labelledby the first heading.
+    position: sticky at desktop keeps it in view as the flex chat panel scrolls.
+    WCAG 2.4.11 Focus Not Obscured: the sticky panel is on the right; all
+    focusable elements in the left column cannot be obscured by it. At the
+    zoom level where columns overlap the layout has already reflowed.
+  #}
+  <div class="govuk-grid-column-full govuk-grid-column-one-third-from-desktop">
 
-  <div class="govuk-grid-column-one-third">
-    <h2 class="govuk-heading-s">This session</h2>
-    <p class="govuk-body-s">Showing up: <strong>{{ stanceLabel }}</strong><br>Week: <strong>{{ mood }}</strong></p>
-    <p class="govuk-body-s"><a class="govuk-link" href="/dashboard">Explore your week &rarr;</a></p>
-  </div>
-</div>
+    <aside class="app-session-panel" aria-labelledby="session-panel-heading">
+
+      <h2 class="govuk-heading-s" id="session-panel-heading">This session</h2>
+      <p class="govuk-body-s">
+        Showing up as: <strong>{{ stanceLabel }}</strong><br>
+        Week feeling: <strong>{{ mood }}</strong>
+      </p>
+      <p class="govuk-body-s">
+        <a class="govuk-link" href="/dashboard">Explore your week</a>
+      </p>
+
+      {% if followup and not commitment and not sessionEnded %}
+        <hr class="govuk-section-break govuk-section-break--s govuk-section-break--visible">
+        <h3 class="govuk-heading-s">Last time you committed to</h3>
+        {{ govukInsetText({ text: followup.text }) }}
+      {% endif %}
+
+      {#
+        Emerging themes panel.
+        Initially hidden (HTML hidden attribute — semantically "not yet relevant").
+        Revealed by JS (chat.js updateThemes()) when the first theme arrives.
+
+        The <ul> carries aria-live="polite" + aria-atomic="false".
+        This is a SEPARATE live region from the chat log (role="log") —
+        two polite live regions on one page is fully supported. They will
+        not double-announce provided theme updates are delayed ≥ 2500ms after
+        the coach reply (chat.js enforces this).
+
+        aria-label on the <ul> gives the region a distinct accessible name so
+        screen reader users navigating by live region can tell it apart from
+        the conversation log.
+
+        Themes use govukTag (govuk-tag--grey) — visually contained, scannable,
+        non-interactive. Not coloured variants: colour must not be the sole
+        differentiator (WCAG 1.4.1).
+      #}
+      <section id="themes-panel" hidden aria-label="Emerging themes from this session">
+        <hr class="govuk-section-break govuk-section-break--s govuk-section-break--visible">
+        <h3 class="govuk-heading-s">Emerging themes</h3>
+        <ul id="chat-themes"
+            class="govuk-list app-themes__list"
+            role="list"
+            aria-live="polite"
+            aria-atomic="false"
+            aria-label="Themes identified in this session">
+          {# Populated by chat.js updateThemes() #}
+        </ul>
+      </section>
+
+    </aside>
+
+  </div>{# /govuk-grid-column-one-third #}
+
+</div>{# /govuk-grid-row #}
 {% endblock %}
