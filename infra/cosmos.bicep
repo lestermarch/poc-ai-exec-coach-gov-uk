@@ -34,6 +34,13 @@ resource account 'Microsoft.DocumentDB/databaseAccounts@2024-11-15' = {
   properties: {
     databaseAccountOfferType: 'Standard'
     disableLocalAuth: true
+    // Data-plane auth is keyless/AAD-only (disableLocalAuth above), so access always requires the
+    // app's managed-identity SQL role — even over the public endpoint. The Container Apps
+    // environment is not VNet-integrated, so it reaches Cosmos over the public endpoint; this MUST
+    // stay Enabled for the POC. NOTE: a subscription policy may flip this back to Disabled; if the
+    // backend starts returning Cosmos "Forbidden ... public internet" errors, re-apply with:
+    //   az cosmosdb update -g <rg> -n <account> --public-network-access ENABLED
+    publicNetworkAccess: 'Enabled'
     capabilities: [
       { name: 'EnableServerless' }
     ]
