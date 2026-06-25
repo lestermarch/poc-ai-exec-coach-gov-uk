@@ -88,10 +88,16 @@ class FoundryLLMClient:
         """
         oai = self._ensure_openai()
         user_text = messages[-1]["content"] if messages else ""
-        response = oai.responses.create(
-            model=self.model,
-            instructions=system_prompt,
-            input=user_text,
-            conversation=conversation_id,
-        )
+        kwargs = {
+            "model": self.model,
+            "instructions": system_prompt,
+            "input": user_text,
+        }
+        # Only attach a conversation when one is supplied. Meta-queries (theme
+        # extraction, summarisation) pass conversation_id=None and must NOT send
+        # conversation=null — the Foundry responses API rejects it, and these
+        # calls must also stay OUT of the user's persistent coaching memory.
+        if conversation_id is not None:
+            kwargs["conversation"] = conversation_id
+        response = oai.responses.create(**kwargs)
         return response.output_text
