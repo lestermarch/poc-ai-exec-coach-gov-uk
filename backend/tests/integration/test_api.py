@@ -116,9 +116,12 @@ def test_end_session_without_commitment(client):
 def test_session_themes(client):
     sid = client.post("/api/session/start", json={"stance": "mentor", "mood": "balanced"}).json()["session_id"]
     client.post("/api/coach/turn", json={"session_id": sid, "stance": "mentor", "mood": "balanced", "message": "too much on"})
-    themes = client.get(f"/api/sessions/{sid}/themes").json()["themes"]
+    body = client.get(f"/api/sessions/{sid}/themes").json()
+    themes = body["themes"]
     assert isinstance(themes, list) and len(themes) >= 1
     assert all(isinstance(t, str) and t for t in themes)
+    # Coaching-arc phase for the UI (best-effort) is one of the three phases.
+    assert body["phase"] in ("explore", "focus", "act")
 
 
 def test_voice_roleplay_plan(client):

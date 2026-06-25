@@ -135,8 +135,11 @@ def create_app() -> FastAPI:
 
     @app.get("/api/sessions/{session_id}/themes")
     def session_themes(session_id: str) -> dict:
-        """Emerging themes for the side panel (best-effort; empty list if none yet)."""
-        return {"themes": agent.extract_themes(session_id=session_id)}
+        """Emerging themes + coaching-arc phase for the side panel (best-effort)."""
+        return {
+            "themes": agent.extract_themes(session_id=session_id),
+            "phase": agent.infer_phase(session_id=session_id),
+        }
 
     @app.get("/api/actions")
     def list_actions() -> dict:

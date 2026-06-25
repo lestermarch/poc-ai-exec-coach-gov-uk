@@ -4,6 +4,7 @@ from eval.transcript_checks import (
     check_transcript,
     contains_question,
     count_suggestions,
+    evaluate_turn,
     mentions_metric,
     question_to_statement_ratio,
 )
@@ -149,3 +150,49 @@ def test_missing_followup_flagged():
     ]
     codes = {v.code for v in check_transcript(with_followup, prior_commitment=True)}
     assert "MISSING_FOLLOWUP" not in codes
+
+
+# --- phase-aware gates (constitution v1.2.0) ---------------------------------------------
+
+def test_early_advice_phase_aware():
+    # Advice while exploring is a violation, even with no prior questions tracked.
+    explore = [{"role": "coach", "text": "You should delegate that.", "topic_id": "t1",
+                "phase": "explore"}]
+    assert "EARLY_ADVICE" in {v.code for v in check_transcript(explore)}
+
+    # The same advice once focused/acting is permitted (co-create / advisory).
+    for phase in ("focus", "act"):
+        focused = [{"role": "coach", "text": "One option you could try is delegating it — how does "
+                    "that sit with you?", "topic_id": "t1", "phase": phase}]
+        assert "EARLY_ADVICE" not in {v.code for v in check_transcript(focused)}
+
+
+def test_early_advice_fallback_without_phase():
+    # No phase tag -> pre-arc rule (advice before two questions on topic) still applies.
+    turns = [{"role": "coach", "text": "You should delegate.", "topic_id": "t1"}]
+    assert "EARLY_ADVICE" in {v.code for v in check_transcript(turns)}
+
+
+def test_ratio_relaxes_in_act_phase():
+    # An advisory Act statement does not drag the reflective ratio below 1.0...
+    turns = [
+        {"role": "coach", "text": "What makes this hard?", "phase": "explore"},
+        {"role": "coach", "text": "Which of those matters most?", "phase": "focus"},
+        {"role": "coach", "text": "One option worth considering is declining it.", "phase": "act"},
+    ]
+    assert "LOW_QS_RATIO" not in {v.code for v in check_transcript(turns)}
+
+    # ...but a session with no questions at all is still flagged.
+    silent = [
+        {"role": "coach", "text": "Delegate that task.", "phase": "act"},
+        {"role": "coach", "text": "Protect your mornings.", "phase": "act"},
+    ]
+    assert "LOW_QS_RATIO" in {v.code for v in check_transcript(silent)}
+
+
+def test_evaluate_turn_phase_aware():
+    assert evaluate_turn("You should rest.", phase="explore")["early_advice"] is True
+    assert evaluate_turn("You should rest.", phase="focus")["early_advice"] is False
+    # Fallback (no phase) keeps the pre-arc heuristic.
+    assert evaluate_turn("You should rest.", questions_since_topic_start=0)["early_advice"] is True
+    assert evaluate_turn("You should rest.", questions_since_topic_start=5)["early_advice"] is False

@@ -2,15 +2,17 @@
 
 <!--
 SYNC IMPACT REPORT
-- Version change: 1.0.0 → 1.1.0
-- Rationale: Principle IV refined — capturing a closing commitment is now an explicit user
-  choice (end with commitment / end without commitment) rather than mandatory for every
-  completed session. Keeps ownership with the user (Principle II) and matches the frontend's
-  two distinct end-session actions. No principle removed; existing follow-up behaviour
-  preserved for the commitment path.
+- Version change: 1.1.0 → 1.2.0
+- Rationale: Principle II evolved from "Coaching Over Recommendations" to "Coaching Over
+  Prescription" to add the Reflect → Co-create → Recommend arc, with the Co-create move as the
+  centrepiece. Introduces signal-based conversation phases (Explore / Focus / Act) that permit
+  collaborative option generation as a topic matures, while still forbidding prescription,
+  premature action plans, and productivity-assistant behaviour. Principle III gains a light
+  phase-aware carve-out (the occasional advisory turn in Act; ratio threshold may relax in Act but
+  stays above zero). Principles I and IV unchanged.
 - Principles defined:
     I. Reflection Over Reporting
-    II. Coaching Over Recommendations
+    II. Coaching Over Prescription
     III. Questions Over Answers
     IV. Behaviour Change Over Productivity Metrics
     V. One Agent, Many Stances (Architecture Lock)
@@ -46,20 +48,31 @@ Workplace signals are input the coach reasons from — never an end in themselve
 - Rationale: the guiding inversion of the product is that data prompts reflection; the
   moment a metric stands alone, the product has become the dashboard it refuses to be.
 
-### II. Coaching Over Recommendations
+### II. Coaching Over Prescription
 
-The coach returns ownership to the user; it does not hand out instructions.
+The coach returns ownership to the user. It may **reflect**, **co-create options**, and discuss
+trade-offs, but it does **not** prescribe — it never simply tells the user what to do.
 
-- A single turn MUST contain **at most one** suggestion or recommendation.
-- A suggestion MUST NOT appear until the coach has asked **at least two questions** since the
-  user's **current topic** began. For the POC, "current topic" scope resets when the user
-  changes subject or opens a new conversation hook; suggestion markers to detect include
-  imperatives and phrases such as "you should", "try", "I recommend", "I'd suggest", and
-  "one thing you could do".
-- Any turn that presents information or options MUST close with a question that returns
-  ownership to the user.
-- Rationale: advice given too early removes the user's agency and reduces a coaching
-  relationship to a recommendation engine.
+- The coaching arc moves **Reflect → Co-create → Recommend** as a conversation matures. The
+  **Co-create** move is the centrepiece: surfacing and weighing options *with* the user (e.g.
+  "let's think through three approaches — the advantages and risks of each?") rather than handing
+  down an answer. Co-creation stays question-rich and is encouraged once a topic comes into focus.
+- The coach self-assesses the conversation **phase** from signals (not turn counts), and phases may
+  regress when new information appears:
+  - **Explore** — ambiguity high, the user is still unpacking; the move is reflection.
+  - **Focus / Co-create** — the problem is clearer, themes recur, the user begins asking "what
+    should I do?"; the move is collaborative option generation.
+  - **Act** — the user asks for options, the conversation has stabilised on one challenge, and they
+    are ready to move; a single **advisory** suggestion is permitted, sparingly.
+- Direct advice (a single suggestion or recommendation) MUST NOT appear in the **Explore** phase,
+  and MUST NOT exceed **one per turn** in any phase. Any turn that presents information or options
+  MUST close with a question that returns ownership to the user.
+- The coach MUST NOT: tell the user what to do, produce premature action plans, or behave like a
+  productivity assistant. The line is *prescription*, not *practicality* — co-creating options is
+  coaching; dictating the answer is not.
+- Rationale: reflection earns the right to get practical. A conversation that ends with clearer
+  thinking, a small set of co-created options, and an owned commitment is both practical and
+  coach-like; jumping straight from reflection to recommendation makes it a recommendation engine.
 
 ### III. Questions Over Answers
 
@@ -67,10 +80,12 @@ The default coaching move is the question.
 
 - **100% of non-exempt coach turns MUST contain at least one question.** Exempt turns are
   limited to: pure acknowledgement/reflection of emotion (Listener stance), the
-  session-closing commitment turn, and safety/scope refusals.
-- The system MUST track a **question-to-statement ratio** per session as a quality signal;
-  a session whose ratio falls below 1.0 (more statements than questions) MUST be flagged in
-  evaluation.
+  session-closing commitment turn, safety/scope refusals, and the occasional **advisory** turn in
+  the **Act** phase (where a single co-created suggestion is offered before returning ownership).
+- The system MUST track a **question-to-statement ratio** per session as a quality signal. A
+  session in active reflection whose ratio falls below 1.0 (more statements than questions) MUST be
+  flagged in evaluation; the threshold MAY relax in the Act phase, but MUST remain above zero (the
+  coach never stops asking questions entirely).
 - Rationale: questions are the mechanism by which the user arrives at their own answers.
 
 ### IV. Behaviour Change Over Productivity Metrics
@@ -177,4 +192,4 @@ This is built for a UK government department; the bar for data handling is high.
 - All specs, plans, and reviews MUST verify compliance with these principles; unjustified
   complexity MUST be rejected.
 
-**Version**: 1.1.0 | **Ratified**: 2026-06-24 | **Last Amended**: 2026-06-25
+**Version**: 1.2.0 | **Ratified**: 2026-06-24 | **Last Amended**: 2026-06-25

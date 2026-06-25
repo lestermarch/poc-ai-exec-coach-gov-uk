@@ -199,6 +199,40 @@ class CoachAgent:
                 themes.append(t)
         return themes[:4]
 
+    def infer_phase(self, *, session_id: str) -> str:
+        """Best-effort read of the coaching-arc phase for the UI (constitution Principle II).
+
+        Returns one of ``explore`` | ``focus`` | ``act``. The *coaching* itself adapts from the arc
+        prompt layer; this is only a cosmetic signal for the side panel, so it falls back to
+        ``explore`` on any failure or for an empty/unknown session and never affects a turn.
+        """
+        user = current_user()
+        session = self.store.get_session(user.user_id, session_id)
+        if session is None:
+            return "explore"
+        messages = self.store.get_messages(user.user_id, session_id)
+        if not messages:
+            return "explore"
+        transcript = "\n".join(f"{m.role}: {m.text}" for m in messages)
+        prompt = (
+            "PHASE: Classify the coaching conversation below into exactly one phase and reply with "
+            "ONLY that single lowercase word.\n"
+            "- explore: still ambiguous; the person is unpacking it; new facts keep surfacing.\n"
+            "- focus: the problem is becoming clearer; themes recur; they ask 'what should I do?'.\n"
+            "- act: they want options; it has settled on one challenge; they are ready to move.\n\n"
+            "CONVERSATION:\n" + transcript
+        )
+        try:
+            raw = self.llm_client.complete(
+                prompt,
+                [{"role": "user", "content": "Reply with one word: explore, focus, or act."}],
+                conversation_id=None,
+            )
+        except Exception:
+            return "explore"
+        word = raw.strip().lower().split()[0].strip(".,:;!\"'") if raw.strip() else ""
+        return word if word in ("explore", "focus", "act") else "explore"
+
     def _summarise_best_effort(self, user_id, session_id, stance, mood, profile) -> None:
         try:
             prompt = (

@@ -99,6 +99,7 @@ def compose_system_prompt(
     """
     layers = [
         _read("base.md"),
+        _read("arc.md"),
         _read(f"stance_{stance.value}.md"),
         _read(f"mood_{mood.value}.md"),
     ]
