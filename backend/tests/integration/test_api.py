@@ -95,6 +95,32 @@ def test_session_detail_and_action_done(client):
     assert start["followup"] is None
 
 
+def test_end_session_without_commitment(client):
+    sid = client.post("/api/session/start", json={"stance": "listener", "mood": "isolated"}).json()["session_id"]
+    client.post("/api/coach/turn", json={"session_id": sid, "stance": "listener", "mood": "isolated", "message": "just venting"})
+    end = client.post(
+        "/api/session/end",
+        json={"session_id": sid, "stance": "listener", "mood": "isolated", "capture_commitment": False},
+    ).json()
+    assert end["state"] == "closed"
+    assert end["captured_commitment"] is False
+    assert end["commitment"] is None
+    # No commitment captured -> nothing to follow up next session.
+    start = client.post("/api/session/start", json={"stance": "mentor", "mood": "balanced"}).json()
+    assert start["followup"] is None
+    # ...but the session is still summarised and listed.
+    sessions = client.get("/api/sessions").json()["sessions"]
+    assert any(s["session_id"] == sid for s in sessions)
+
+
+def test_session_themes(client):
+    sid = client.post("/api/session/start", json={"stance": "mentor", "mood": "balanced"}).json()["session_id"]
+    client.post("/api/coach/turn", json={"session_id": sid, "stance": "mentor", "mood": "balanced", "message": "too much on"})
+    themes = client.get(f"/api/sessions/{sid}/themes").json()["themes"]
+    assert isinstance(themes, list) and len(themes) >= 1
+    assert all(isinstance(t, str) and t for t in themes)
+
+
 def test_voice_roleplay_plan(client):
     r = client.post(
         "/api/voice/roleplay/plan",

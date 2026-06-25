@@ -75,6 +75,15 @@ class InMemoryCoachStore(CoachStore):
         session.commitment_action_id = action_id
         return session, action
 
+    def close_session_no_commitment(self, user_id, session_id) -> Session:
+        session = self.get_session(user_id, session_id)
+        if session is None:
+            raise KeyError("session not found")
+        if session.close_status != "closed":
+            session.ended_at = _now()
+            session.close_status = "closed"
+        return session
+
     def update_summary(self, user_id, session_id, *, summary, title, status) -> None:
         session = self.get_session(user_id, session_id)
         if session is None:

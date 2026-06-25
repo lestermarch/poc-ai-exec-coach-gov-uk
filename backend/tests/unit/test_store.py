@@ -77,6 +77,18 @@ def test_users_are_isolated():
     assert s.list_sessions("u2")[0].session_id == s2.session_id
 
 
+def test_close_without_commitment_creates_no_action():
+    s = _store()
+    sess = s.create_session("u1", stance="listener", mood="isolated", conversation_id="c")
+    closed = s.close_session_no_commitment("u1", sess.session_id)
+    assert closed.close_status == "closed"
+    assert closed.commitment_action_id is None
+    assert s.list_open_actions("u1") == []  # no action captured
+    # Idempotent.
+    s.close_session_no_commitment("u1", sess.session_id)
+    assert s.list_open_actions("u1") == []
+
+
 def test_reset_is_per_user_only():
     s = _store()
     a = s.create_session("u1", stance="mentor", mood="balanced", conversation_id="c1")

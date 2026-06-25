@@ -47,6 +47,7 @@ class EndReq(BaseModel):
     session_id: str
     stance: Stance = Stance.MENTOR
     mood: Mood = Mood.BALANCED
+    capture_commitment: bool = True
 
 
 class ResetReq(BaseModel):
@@ -99,14 +100,20 @@ def create_app() -> FastAPI:
     @app.post("/api/session/end")
     def end_session(req: EndReq) -> dict:
         try:
-            commitment = agent.wrap_up(session_id=req.session_id, stance=req.stance, mood=req.mood)
+            result = agent.end_session(
+                session_id=req.session_id,
+                stance=req.stance,
+                mood=req.mood,
+                capture_commitment=req.capture_commitment,
+            )
         except SessionNotFound:
             raise HTTPException(status_code=404, detail="session not found")
         return {
             "session_id": req.session_id,
             "state": "closed",
             "closed_reason": "user_end",
-            "commitment": commitment,
+            "captured_commitment": result["captured_commitment"],
+            "commitment": result["commitment"],
         }
 
     @app.post("/api/session/reset")
@@ -124,6 +131,11 @@ def create_app() -> FastAPI:
         if detail is None:
             raise HTTPException(status_code=404, detail="session not found")
         return detail
+
+    @app.get("/api/sessions/{session_id}/themes")
+    def session_themes(session_id: str) -> dict:
+        """Emerging themes for the side panel (best-effort; empty list if none yet)."""
+        return {"themes": agent.extract_themes(session_id=session_id)}
 
     @app.get("/api/actions")
     def list_actions() -> dict:

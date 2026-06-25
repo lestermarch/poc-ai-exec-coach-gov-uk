@@ -50,4 +50,6 @@ class EchoLLMClient(LLMClient):
             return "Decline one recurring meeting this week and protect that hour for focus."
         if "SUMMARISE" in system_prompt:
             return "You reflected on a demanding, meeting-heavy week and where to protect time to think."
+        if "THEMES" in system_prompt:
+            return "Workload\nFocus time\nBoundaries"
         return "Thanks for sharing that. What feels most important to you about it right now?"

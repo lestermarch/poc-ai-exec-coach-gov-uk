@@ -121,33 +121,83 @@ class CoachAgent:
             "quality": evaluate_turn(reply),
         }
 
-    def wrap_up(self, *, session_id: str, stance: Stance, mood: Mood) -> dict:
-        """Close a session: capture exactly one commitment, then best-effort summary/title."""
+    def end_session(
+        self, *, session_id: str, stance: Stance, mood: Mood, capture_commitment: bool = True
+    ) -> dict:
+        """Close a session. Optionally capture exactly one commitment.
+
+        ``capture_commitment=True`` keeps the behaviour-change loop (Principle IV) — one action
+        plus a summary. ``capture_commitment=False`` is a 'just a chat' close: the session is
+        summarised but no commitment is captured (the user is not obliged to commit).
+        """
         user = current_user()
         session = self.store.get_session(user.user_id, session_id)
         if session is None:
             raise SessionNotFound(session_id)
         profile = self.provider.get_week_profile(user.user_id)
 
-        commitment_prompt = (
-            compose_system_prompt(stance, mood, week_profile=profile)
-            + "\n\nWRAP-UP: Produce ONE small, specific, self-owned COMMITMENT for the person to "
-            "act on before the next session. State it as a single sentence."
-        )
-        commitment_text = self.llm_client.complete(
-            commitment_prompt,
-            [{"role": "user", "content": "Let's close the session."}],
-            conversation_id=session.foundry_conversation_id,
-        )
-        # Primary: capture the commitment (idempotent).
-        _, action = self.store.close_session_once(
-            user.user_id, session_id, commitment_text=commitment_text
-        )
+        commitment = None
+        if capture_commitment:
+            commitment_prompt = (
+                compose_system_prompt(stance, mood, week_profile=profile)
+                + "\n\nWRAP-UP: Produce ONE small, specific, self-owned COMMITMENT for the person "
+                "to act on before the next session. State it as a single sentence."
+            )
+            commitment_text = self.llm_client.complete(
+                commitment_prompt,
+                [{"role": "user", "content": "Let's close the session."}],
+                conversation_id=session.foundry_conversation_id,
+            )
+            _, action = self.store.close_session_once(
+                user.user_id, session_id, commitment_text=commitment_text
+            )
+            commitment = {"commitment_id": action.action_id, "text": action.text}
+        else:
+            self.store.close_session_no_commitment(user.user_id, session_id)
 
-        # Best-effort: summary + title (never blocks the commitment loop).
+        # Best-effort: summary + title (never blocks the close).
         self._summarise_best_effort(user.user_id, session_id, stance, mood, profile)
 
-        return {"commitment_id": action.action_id, "text": action.text}
+        return {"captured_commitment": capture_commitment, "commitment": commitment}
+
+    def wrap_up(self, *, session_id: str, stance: Stance, mood: Mood) -> dict:
+        """Backward-compatible alias: close with a captured commitment."""
+        result = self.end_session(
+            session_id=session_id, stance=stance, mood=mood, capture_commitment=True
+        )
+        return result["commitment"]
+
+    def extract_themes(self, *, session_id: str) -> list[str]:
+        """Pull a short, evolving set of key themes from the session so far (best-effort).
+
+        Returns up to ~4 short theme phrases the UI surfaces in the side panel. Reflective, not a
+        metrics readout. Returns [] on any failure or for an empty/unknown session.
+        """
+        user = current_user()
+        session = self.store.get_session(user.user_id, session_id)
+        if session is None:
+            return []
+        messages = self.store.get_messages(user.user_id, session_id)
+        if not messages:
+            return []
+        transcript = "\n".join(f"{m.role}: {m.text}" for m in messages)
+        prompt = (
+            "THEMES: From the coaching conversation below, name 2-4 short themes (1-3 words each, "
+            "e.g. 'Workload', 'Delegation', 'Boundaries') that are emerging. One per line, no "
+            "numbering, no metrics.\n\nCONVERSATION:\n" + transcript
+        )
+        try:
+            raw = self.llm_client.complete(
+                prompt, [{"role": "user", "content": "List the themes."}], conversation_id=None
+            )
+        except Exception:
+            return []
+        themes = []
+        for line in raw.splitlines():
+            t = line.strip().lstrip("-*0123456789. ").strip()
+            if t and len(t) <= 40:
+                themes.append(t)
+        return themes[:4]
 
     def _summarise_best_effort(self, user_id, session_id, stance, mood, profile) -> None:
         try:

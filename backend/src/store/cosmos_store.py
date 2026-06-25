@@ -138,6 +138,16 @@ class CosmosCoachStore(CoachStore):
         self._container("sessions").replace_item(item=session_id, body=doc)
         return _session_from_doc(doc), action
 
+    def close_session_no_commitment(self, user_id, session_id) -> Session:
+        doc = self._read_session_doc(user_id, session_id)
+        if doc is None:
+            raise KeyError("session not found")
+        if doc.get("close_status") != "closed":
+            doc["ended_at"] = _now()
+            doc["close_status"] = "closed"
+            self._container("sessions").replace_item(item=session_id, body=doc)
+        return _session_from_doc(doc)
+
     def update_summary(self, user_id, session_id, *, summary, title, status) -> None:
         doc = self._read_session_doc(user_id, session_id)
         if doc is None:

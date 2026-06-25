@@ -119,6 +119,13 @@ class CoachStore(Protocol):
         """
         ...
 
+    def close_session_no_commitment(self, user_id: str, session_id: str) -> Session:
+        """Close a session WITHOUT capturing a commitment (a 'just a chat' close).
+
+        Idempotent. Sets ``ended_at``/``close_status`` but creates no action.
+        """
+        ...
+
     def update_summary(
         self, user_id: str, session_id: str, *, summary: str | None, title: str | None, status: str
     ) -> None: ...
